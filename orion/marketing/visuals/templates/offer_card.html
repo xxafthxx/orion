@@ -1,0 +1,28 @@
+{% extends "_base.html" %}
+{% block style %}
+.h{font-size:84px;margin:56px 0 44px;max-height:300px}
+.plans{display:flex;flex-direction:column;gap:22px}
+.plan{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:28px 34px;display:flex;gap:28px;align-items:flex-start;position:relative}
+.plan.hi{border:4px solid var(--accent)}
+.price{flex:none;width:170px;font-family:var(--hfont);font-weight:{{ 800 if theme.heading == "sans" else 600 }};font-size:72px;line-height:1;color:var(--ink)}
+.plan.hi .price{color:var(--accent)}
+.name{font-size:34px;font-weight:800;margin-bottom:8px}
+.items{font-size:26px;line-height:1.4;color:var(--muted);font-weight:600}
+.badge{position:absolute;top:-18px;right:28px;background:var(--accent);color:#fff;font-size:20px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:6px 16px;border-radius:999px}
+{% endblock %}
+{% block body %}
+<div class="frame">
+  <div class="top">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'Pricing' }}</span></div>
+  <h1 class="h" data-maxh="300" data-min="52">{{ spec.headline | hl }}</h1>
+  <div class="plans" data-maxh="640">
+    {% for p in plans %}
+    <div class="plan {{ 'hi' if p.badge }}">
+      {% if p.badge %}<span class="badge">{{ p.badge }}</span>{% endif %}
+      <div class="price">{{ p.price }}</div>
+      <div><div class="name">{{ p.name }}</div><div class="items">{{ p['items'] | join(' · ') }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="foot"><span class="url">{{ footer }}</span><span class="cta">{{ spec.cta or 'Start with free scores' }}</span></div>
+</div>
+{% endblock %}

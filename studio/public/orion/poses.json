@@ -1,0 +1,97 @@
+{
+ "neutral": {
+  "clip": "idle-standing",
+  "at": 1.2,
+  "use": "standing, listening; between points"
+ },
+ "talk": {
+  "clip": "talking",
+  "at": 2.57,
+  "use": "talking, arms open"
+ },
+ "talk-2": {
+  "clip": "talking",
+  "at": 4.62,
+  "use": "talking, one hand out"
+ },
+ "explain": {
+  "clip": "explaining-weight-shift",
+  "at": 1.28,
+  "use": "explaining, one hand making the point"
+ },
+ "emphasis": {
+  "clip": "explaining-emphasis",
+  "at": 0.43,
+  "use": "hands at the chest: this is the key point"
+ },
+ "present": {
+  "clip": "present-to-side",
+  "at": 1.2,
+  "use": "arm raised toward what is on screen: here it is"
+ },
+ "present-low": {
+  "clip": "present-to-side",
+  "at": 0.5,
+  "use": "open hand toward what is on screen"
+ },
+ "point": {
+  "clip": "pointing",
+  "at": 2.0,
+  "use": "pointing at what is on screen"
+ },
+ "you": {
+  "clip": "pointing-forward",
+  "at": 2.12,
+  "use": "pointing at the viewer: you"
+ },
+ "raise-hand": {
+  "clip": "raising-hand",
+  "at": 1.2,
+  "use": "one hand raised: one thing, a rule, a question to the viewer"
+ },
+ "both-hands": {
+  "clip": "present-both-hands",
+  "at": 0.78,
+  "use": "both hands forward: offering an idea"
+ },
+ "think": {
+  "clip": "thinking",
+  "at": 1.9,
+  "use": "hand to chin: thinking, a puzzle"
+ },
+ "ask": {
+  "clip": "talking-asking-two-hands",
+  "at": 0.98,
+  "use": "two hands out: asking a question"
+ },
+ "shrug": {
+  "clip": "shrugging",
+  "at": 0.9,
+  "use": "shrug: nobody knows, it depends"
+ },
+ "no": {
+  "clip": "indicating-no",
+  "at": 2.25,
+  "use": "no, that is wrong"
+ },
+ "surprised": {
+  "clip": "surprised-finding",
+  "at": 1.0,
+  "use": "surprised: wait, really?"
+ },
+ "wave": {
+  "clip": "greeting",
+  "at": 2.29,
+  "use": "a wave: hello or goodbye"
+ },
+ "behind": {
+  "clip": "pointing-behind-thumb",
+  "at": 0.9,
+  "use": "thumb over the shoulder: look at this, earlier"
+ },
+ "reach": {
+  "clip": "reaching-out",
+  "at": 2.6,
+  "use": "reaching toward the viewer"
+ }
+}

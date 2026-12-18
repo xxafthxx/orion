@@ -1,0 +1,17 @@
+{# The home page: an opening (the art direction's), then sections from the library in the order sections.py decided. #}
+{% extends "_base.html" %}
+{% from "_macros.html" import icon, shots with context %}
+{% set here = "index.html" %}
+{% set pg = {"title": s.name, "file": "index.html", "kind": "home"} %}
+{% import "sections.html" as lib with context %}
+{% block title %}{{ s.name }} | {{ s.t.headline }}{% endblock %}
+{% block head %}{% if s.hero_kind == 'stage' %}<link rel="stylesheet" href="assets/3d/orion3d.css">
+{% endif %}{% endblock %}
+{% block scripts %}{% if s.hero_kind == 'stage' %}<script src="assets/3d/orion3d.min.js"></script>
+<script src="assets/3d/showpiece.js"></script>{% endif %}{% endblock %}
+{% block main %}
+{{ frame.hero(s) }}
+
+{# What the business offers, its account of itself, and a taste of everything else its site has. #}
+{% for b in s.home %}{{ lib[b.type ~ '_' ~ b.design](b) }}{% endfor %}
+{% endblock %}

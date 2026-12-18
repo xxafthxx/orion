@@ -1,0 +1,40 @@
+{# The picture attached to an email: their site today beside the proposal, each with its phone view. 1600 x 730. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:"Manrope";font-weight:500;src:url(redesign/assets/fonts/manrope-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:800;src:url(redesign/assets/fonts/manrope-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;height:730px;background:#f3f1ec;font:500 17px/1.4 "Manrope",system-ui,sans-serif;color:#17191c;padding:40px 60px 0}
+h1{margin:0 0 26px;font:800 32px/1.1 "Manrope",sans-serif;letter-spacing:-.02em}
+h1 span{color:#6d7178;font-weight:500}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+.tag{font:800 13px/1 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6d7178;margin-bottom:14px}
+.tag.new{color:#0b7a4b}
+.tag b{float:right;font:800 13px/1 "Manrope",sans-serif;letter-spacing:.04em;color:#17191c;background:#e4e1da;padding:5px 10px;border-radius:99px;margin-top:-5px;text-transform:none}
+.tag.new b{background:#0b7a4b;color:#fff}
+.stage{position:relative}
+.screen{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 26px 60px -30px rgba(20,22,26,.5),0 0 0 1px rgba(20,22,26,.1)}
+.bar{height:28px;background:#e7e5e0;display:flex;align-items:center;gap:7px;padding:0 13px}
+.bar i{width:9px;height:9px;border-radius:50%;background:#c6c3bc}
+.screen img{width:100%;display:block;aspect-ratio:1440/900;object-fit:cover;object-position:top}
+.phone{position:absolute;right:-30px;bottom:-56px;width:150px;border-radius:22px;overflow:hidden;border:5px solid #17191c;background:#17191c;box-shadow:0 22px 40px -18px rgba(20,22,26,.7)}
+.phone img{width:100%;display:block;border-radius:17px;aspect-ratio:390/844;object-fit:cover;object-position:top}
+footer{position:absolute;left:60px;right:60px;bottom:26px;display:flex;justify-content:space-between;color:#6d7178;font-size:15px}
+</style>
+</head>
+<body>
+<h1>{{ name }} <span>· {{ domain }}</span></h1>
+<div class="row">
+  <div><div class="tag">Your website today{% if judged %}<b>{{ judged.before }} / 100</b>{% endif %}</div>
+    <div class="stage"><div class="screen"><div class="bar"><i></i><i></i><i></i></div><img src="before-desktop.jpg" alt=""></div>
+      {% if mobile %}<div class="phone"><img src="before-mobile.jpg" alt=""></div>{% endif %}</div></div>
+  <div><div class="tag new">Proposed redesign{% if judged %}<b>{{ judged.after }} / 100</b>{% endif %}</div>
+    <div class="stage"><div class="screen"><div class="bar"><i></i><i></i><i></i></div><img src="after-desktop.jpg" alt=""></div>
+      <div class="phone"><img src="after-mobile.jpg" alt=""></div></div></div>
+</div>
+<footer><span>{% if judged %}Scores out of 100: the same audit, run on both. {% endif %}Design concept built from your own text{% if stock %}, with placeholder photographs where you had none{% else %} and photos{% endif %}.</span><span>{{ me.name }}{% if me.website %} · {{ me.website }}{% endif %}</span></footer>
+</body>
+</html>

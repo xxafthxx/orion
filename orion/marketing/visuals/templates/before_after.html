@@ -1,0 +1,35 @@
+{% extends "_base.html" %}
+{% block style %}
+.h{font-size:80px;margin:44px 0 36px;max-height:260px}
+.browser{width:920px;height:600px}
+.view{position:relative;height:556px;overflow:hidden}
+.layer{position:absolute;inset:0}
+.layer img{width:100%;display:block}
+.after-l{clip-path:inset(0 0 0 50%)}
+.handle{position:absolute;top:0;bottom:0;left:50%;width:5px;margin-left:-2.5px;background:var(--accent);box-shadow:0 0 18px rgba(255,90,31,.45);z-index:2}
+.knob{position:absolute;top:50%;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 4px rgba(255,255,255,.95),0 10px 26px rgba(0,0,0,.35)}
+.knob svg{width:58%;height:58%}
+.notes{display:flex;gap:22px;margin-top:30px}
+.note{flex:1;font-size:26px;line-height:1.35;font-weight:600;color:var(--ink2)}
+.note b{display:block;font-size:20px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.note.b b{color:var(--muted)}.note.a b{color:var(--accent)}
+{% endblock %}
+{% block body %}
+<div class="frame">
+  <div class="top">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'Before / after' }}</span></div>
+  <h1 class="h" data-maxh="260" data-min="48">{{ spec.headline | hl }}</h1>
+  <div class="browser"><div class="bar"><i></i><i></i><i></i><span>{{ '' if sc.blur else sc.site }}</span></div>
+    <div class="view">
+      <span class="tag before">Before</span><span class="tag after">After</span>
+      <div class="layer {{ 'blur' if sc.blur }}"><img src="{{ sc.before_full or sc.before }}"></div>
+      <div class="layer after-l {{ 'blur' if sc.blur }}"><img src="{{ sc.after_full or sc.after }}"></div>
+      <div class="handle"><span class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-5 6 5 6"/><path d="M15 6l5 6-5 6"/></svg></span></div>
+    </div>
+  </div>
+  <div class="notes">
+    <div class="note b"><b>Before</b>{{ sc.before_notes }}</div>
+    <div class="note a"><b>After</b>{{ sc.after_notes }}</div>
+  </div>
+  <div class="foot"><span class="url">{{ footer }}</span><span class="cta">{{ spec.cta or 'See your page redesigned' }}</span></div>
+</div>
+{% endblock %}

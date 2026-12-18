@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Post #{{ p.id }}{% endblock %}
+{% block content %}
+<p><a href="{{ root }}/brand/{{ brand.slug }}">&larr; {{ brand.name }}</a></p>
+<section class="head">
+  <h1>Post #{{ p.id }} <span class="status st-{{ p.status }}">{{ p.status }}</span></h1>
+  <p class="muted">{{ p.kind }} · {{ p.channel }}{% if p.theme %} · theme {{ p.theme }}{% endif %} · week {{ p.week or '-' }}{% if p.topic %} · topic: {{ p.topic }}{% endif %}</p>
+</section>
+
+{% for pr in problems %}<div class="flash err">{{ pr }}</div>{% endfor %}
+{% if p.error %}<div class="flash err">{{ p.error }}</div>{% endif %}
+{% if waiting %}<div class="flash">{{ waiting }}</div>{% endif %}
+
+<div class="split">
+  <form method="post" action="{{ root }}/post/{{ p.id }}/save" enctype="multipart/form-data" class="edit">
+    <label>Text
+      <textarea name="text" rows="12" required {% if p.status in ('posted','posting') %}readonly{% endif %}>{{ p.text }}</textarea>
+    </label>
+    <label>Hashtags <input name="hashtags" value="{{ p.hashtags }}"></label>
+    <label>Link (added under the text) <input name="link" value="{{ p.link }}"></label>
+    <label>Time ({{ brand.data.timezone }}) <input type="datetime-local" name="when" value="{{ local_dt }}"></label>
+
+    <fieldset>
+      <legend>Media</legend>
+      {% for i in images_of(p) %}
+      <label class="img"><input type="checkbox" name="images" value="{{ i }}" checked> {% if is_video(i) %}<video src="{{ root }}/file?path={{ quote(i) }}" muted playsinline preload="metadata"></video>{% else %}<img src="{{ root }}/file?path={{ quote(i) }}" alt="">{% endif %} keep</label>
+      {% endfor %}
+      <label>Add brand image
+        <select name="add_asset">
+          <option value="">-</option>
+          {% for a in assets %}<option value="{{ a.path }}" {% if not a.usable %}disabled{% endif %}>{{ a.file }}{% if not a.usable %} (needs consent/anonymizing){% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Or upload an image or video <input type="file" name="upload" accept="image/*,video/mp4,video/webm,video/quicktime"></label>
+    </fieldset>
+
+    {% if p.status not in ('posted', 'posting') %}
+    <div class="actions">
+      <button name="then" value="save">Save</button>
+      <button name="then" value="approve" class="primary">Save &amp; approve</button>
+    </div>
+    {% endif %}
+  </form>
+
+  {% if p.status not in ('posted', 'posting') %}
+  <div class="tools">
+    {% if vis_on %}
+    <form method="post" action="{{ root }}/post/{{ p.id }}/visual" class="edit panel">
+      <h3>Visual</h3>
+      <p class="muted">Generated in the brand style, in a light and a dark version. Re-rendering replaces both; uploads and screenshots stay.</p>
+      <label>Template
+        <select name="template">
+          {% for t in vis_templates %}<option value="{{ t }}" {{ 'selected' if t == p.template }}>{{ t.replace('_', ' ') }}{{ ' (video)' if 'reel' in t }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Use version (both are rendered)
+        <select name="theme">{% for t in vis_themes %}<option value="{{ t }}" {{ 'selected' if t == p.theme }}>{{ t }}</option>{% endfor %}</select>
+      </label>
+      {% if showcases %}
+      <label>Showcase (before/after templates)
+        <select name="showcase">{% for s in showcases %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+      </label>
+      {% endif %}
+      <label>Label <input name="label" value="{{ spec.label }}"></label>
+      <label>Headline (wrap words in *asterisks* to highlight them) <input name="headline" value="{{ spec.headline }}"></label>
+      <label>Points (one per line, up to 3) <textarea name="points" rows="3">{{ (spec.points or []) | join('
+') }}</textarea></label>
+      <div class="actions"><button class="primary">Render visual</button></div>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ root }}/post/{{ p.id }}/capture" class="edit panel">
+      <h3>Take a screenshot</h3>
+      <p class="muted">Adds a screenshot of any page (e.g. a redesign preview link) to this post.</p>
+      <label>Page address <input name="url" type="url" placeholder="https://..." required></label>
+      <label>Device <select name="device"><option value="desktop">Desktop</option><option value="phone">Phone</option></select></label>
+      <div class="actions"><button>Take screenshot</button></div>
+    </form>
+  </div>
+  {% endif %}
+
+  <aside>
+    <h3>Preview</h3>
+    <div class="preview">
+      <div class="pv-head"><b>{{ brand.channel(p.channel).page_name or brand.name }}</b><span class="muted">{{ p.scheduled_at | local(tz) }}</span></div>
+      <pre>{{ compose_text(p) }}</pre>
+      {% for i in images_of(p) %}{% if is_video(i) %}<video src="{{ root }}/file?path={{ quote(i) }}" controls muted playsinline></video>{% else %}<img src="{{ root }}/file?path={{ quote(i) }}" alt="">{% endif %}{% endfor %}
+    </div>
+    <p class="muted">{{ compose_text(p)|length }} characters</p>
+
+    {% if variants|length > 1 %}
+    <h3>Light and dark versions</h3>
+    <div class="variants">
+      {% for name, files in variants.items() %}
+      <div class="variant {{ 'on' if name == p.theme }}">
+        {% for i in files %}{% if is_video(i) %}<video src="{{ root }}/file?path={{ quote(i) }}" muted playsinline controls preload="metadata"></video>{% else %}<img src="{{ root }}/file?path={{ quote(i) }}" alt="">{% endif %}{% endfor %}
+        {% if name == p.theme %}<span class="pill-on">{{ name }} · in use</span>
+        {% elif p.status not in ('posted', 'posting') %}
+        <form method="post" action="{{ root }}/post/{{ p.id }}/variant"><input type="hidden" name="theme" value="{{ name }}"><button>Use {{ name }}</button></form>
+        {% else %}<span class="muted">{{ name }}</span>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="actions col">
+      {% if p.status in ('draft', 'failed', 'rejected') %}
+      <form method="post" action="{{ root }}/post/{{ p.id }}/approve"><button class="primary">Approve</button></form>
+      {% endif %}
+      {% if p.status in ('approved', 'scheduled') %}
+      <form method="post" action="{{ root }}/post/{{ p.id }}/postnow"><button class="primary">Post now</button></form>
+      <form method="post" action="{{ root }}/post/{{ p.id }}/unapprove"><button>Back to draft</button></form>
+      {% endif %}
+      {% if p.status not in ('posted', 'posting') %}
+      <form method="post" action="{{ root }}/post/{{ p.id }}/dryrun"><button title="Opens Chrome, fills everything in, takes a screenshot and stops before Post">Dry run (no posting)</button></form>
+      <form method="post" action="{{ root }}/post/{{ p.id }}/reject"><button class="ghost">Reject</button></form>
+      {% endif %}
+      {% if p.status == 'failed' %}
+      <form method="post" action="{{ root }}/post/{{ p.id }}/mark-posted"><button class="ghost" title="Use if it actually went out">Mark as posted</button></form>
+      {% endif %}
+      {% if p.status != 'posting' %}
+      <form method="post" action="{{ root }}/post/{{ p.id }}/delete" onsubmit="return confirm('Delete post #{{ p.id }}?')"><button class="ghost danger">Delete</button></form>
+      {% endif %}
+    </div>
+
+    {% if p.screenshot %}
+    <h3>Last screenshot</h3>
+    <a href="{{ root }}/file?path={{ quote(p.screenshot) }}" target="_blank"><img class="shot" src="{{ root }}/file?path={{ quote(p.screenshot) }}" alt="screenshot"></a>
+    {% endif %}
+
+    <h3>Log</h3>
+    <ul class="log">
+      {% for e in events %}<li class="lv-{{ e.level }}"><span class="muted">{{ e.ts | local(tz, '%d %b %H:%M') }}</span> {{ e.message }}</li>{% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

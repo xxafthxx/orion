@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Visual Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<script type="importmap">
+{"imports": {"three": "/vendor/three/three.module.min.js", "three/addons/": "/vendor/three/"}}
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #02060b; color: #bfe6ff; font: 12px/1.4 Consolas, "Cascadia Mono", monospace; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #panel { position: fixed; top: 12px; right: 12px; width: 232px; padding: 12px 14px; background: rgba(6, 16, 28, .82);
+    border: 1px solid rgba(70, 160, 220, .35); clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); }
+  #panel h1 { margin: 0 0 8px; font-size: 12px; letter-spacing: .18em; color: #e6f6ff; }
+  #panel h2 { margin: 12px 0 5px; font-size: 10px; letter-spacing: .16em; color: #6fa9c9; font-weight: normal; }
+  #panel button { font: inherit; color: #bfe6ff; background: rgba(20, 50, 78, .6); border: 1px solid rgba(70, 160, 220, .4); padding: 3px 7px; margin: 0 3px 4px 0; cursor: pointer; }
+  #panel button.on { background: rgba(49, 191, 255, .28); color: #fff; border-color: #31bfff; }
+  #panel label { display: grid; grid-template-columns: 74px 1fr 34px; gap: 6px; align-items: center; margin: 3px 0; }
+  #panel input[type=range] { width: 100%; accent-color: #31bfff; }
+  #stats { white-space: pre; color: #8fc4e2; margin-top: 8px; }
+  #note { color: #ff7a88; margin-top: 6px; }
+  body.bare #panel { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view"></canvas></div>
+<aside id="panel">
+  <h1>ORION VISUAL LAB</h1>
+  <div>Simulated events only. Nothing here talks to the assistant.</div>
+  <h2>FORM</h2>
+  <div id="forms"><button data-form="core">Core</button><button data-form="humanoid">Humanoid</button></div>
+  <label>Morph <input id="morph" type="range" min="0" max="1" step="0.001" value="0"><span id="morph-v">0</span></label>
+  <label>Seconds <input id="secs" type="range" min="0.6" max="6" step="0.1" value="2.6"><span id="secs-v">2.6</span></label>
+  <h2>BEHAVIOUR</h2>
+  <div id="states"></div>
+  <h2>VOICE (SIMULATED)</h2>
+  <label>Level <input id="level" type="range" min="0" max="1" step="0.01" value="0"><span id="level-v">0</span></label>
+  <div><button id="talk">Speech pattern</button></div>
+  <h2>RENDER</h2>
+  <label>Particles <input id="density" type="range" min="0.05" max="1" step="0.01" value="1"><span id="density-v">100%</span></label>
+  <label>Bloom <input id="bloom" type="range" min="0" max="2" step="0.01" value="0.45"><span id="bloom-v">0.45</span></label>
+  <label>Resolution <input id="res" type="range" min="0.5" max="2" step="0.05" value="1"><span id="res-v">1</span></label>
+  <div id="stats"></div>
+  <div id="note"></div>
+</aside>
+<script type="module" src="/js/lab.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+{# One page of the section library (data/library/pages/<category>.html): every design of a few kinds of section, each
+   under a dark label that names it. The library's shell (data/library/index.html) shows these pages in a frame and
+   tells them, through the address after the #, which look and brand colour to wear. scripts/section_catalogue.py #}
+{% from "_macros.html" import icon with context %}
+{% import "sections.html" as lib with context %}
+{% import "_frame.html" as frame with context %}
+<!doctype html>
+<html lang="en" class="js look-{{ look }} {{ skins[look] }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ cat.title }} · ORION section library</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.__orion)document.documentElement.classList.remove('js')},2500)</script>
+<link id="skin" rel="stylesheet" href="assets/look-{{ look }}.css">
+<link rel="stylesheet" href="assets/brands.css">
+<style>
+body.lib{padding-bottom:80px}
+.lib-top{padding:26px clamp(16px,3vw,36px) 4px;font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#4b5261}
+.lib-top h1{font:700 26px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.01em;text-transform:none;color:#14161a;margin:0 0 6px}
+.lib-item{margin-top:44px;scroll-margin-top:8px}
+.lib-label{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:9px 16px;background:#14161a;color:#e9ebef;font:500 13px/1.35 ui-monospace,"Cascadia Mono",Consolas,monospace;font-feature-settings:normal!important}
+.lib-label b{color:#fff;font-weight:700}
+.lib-label i{font-style:normal;font-size:11px;padding:2px 8px;border-radius:99px;background:#2a2e36;color:#b9c0cc}
+.lib-label i.moves{background:#173b2b;color:#7fe0ae}
+.lib-label span{margin-left:auto;max-width:74ch;text-align:right;color:#9aa3b2;font:400 13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.lib-stage{position:relative}
+.lib-stage > .el{padding:clamp(28px,4vw,56px) 0}
+.el .wrap > * + *{margin-top:26px}
+.el .rowx{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.el .gridx{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.el .boxx{padding:var(--pad,26px);border-radius:var(--r-lg);background:#fff;box-shadow:0 0 0 1px rgb(0 0 0/.06),0 2px 4px rgb(0 0 0/.04)}
+.el .cap{font:500 12px/1.3 ui-monospace,Consolas,monospace;color:var(--ink-2);margin-top:10px}
+.el figure{margin:0}
+@media (max-width:700px){.lib-label span{margin-left:0;text-align:left}}
+</style>
+</head>
+<body class="lib">
+<header class="lib-top"><h1>{{ cat.title }}</h1><p>{{ cat.about }}</p></header>
+{% for it in cat['items'] %}
+<article class="lib-item" id="{{ it.id }}" data-name="{{ it.name | lower }} {{ it.note | lower }}">
+  <div class="lib-label"><b>{{ it.name }}</b>{% for t in it.tags %}<i{% if t == 'moves' %} class="moves"{% endif %}>{{ t }}</i>{% endfor %}<span>{{ it.note }}</span></div>
+  <div class="lib-stage{% if it.wrap %} {{ it.wrap }}{% endif %}">
+{% if it.kind == 'block' %}{{ lib[it.block.type ~ '_' ~ it.block.design](it.block) }}
+{% elif it.kind == 'hero' %}{{ frame.hero(it.site) }}
+{% elif it.kind == 'phead' %}{{ frame.phead(it.site, it.pg) }}
+{% elif it.kind == 'header' %}{% if it.topline %}{{ frame.topline(it.site) }}{% endif %}{{ frame.header(it.site, 'index.html') }}
+{% elif it.kind == 'close' %}{{ frame.close(it.site) }}
+{% elif it.kind == 'footer' %}{{ frame.footer(it.site) }}
+{% else %}<div class="el"><div class="wrap">{{ it.html | safe }}</div></div>{% endif %}
+  </div>
+</article>
+{% endfor %}
+<script src="assets/site.js" defer></script>
+<script>
+// The shell tells this page what to wear through the address: #look=depot&brand=2&q=slider&at=i-quotes-slider
+const SKINS = {{ skins | tojson }}, FIRST = {{ look | tojson }};
+function wear() {
+  const h = new URLSearchParams(location.hash.slice(1)), look = SKINS[h.get('look')] !== undefined ? h.get('look') : FIRST;
+  const skin = document.getElementById('skin'), href = 'assets/look-' + look + '.css';
+  if (!skin.getAttribute('href').endsWith(href)) skin.setAttribute('href', href);
+  document.documentElement.className = 'js look-' + look + ' ' + SKINS[look];
+  if (h.get('brand')) document.documentElement.dataset.brand = h.get('brand'); else delete document.documentElement.dataset.brand;
+  const q = (h.get('q') || '').toLowerCase();
+  document.querySelectorAll('.lib-item').forEach(a => { a.hidden = !!q && !a.dataset.name.includes(q); });
+  const at = h.get('at') && document.getElementById(h.get('at'));
+  if (at) at.scrollIntoView();
+}
+addEventListener('hashchange', wear); wear();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+/* ORION3D: what the stage needs from the page. Link it before the site's own stylesheet. */
+
+/* The 3D picture sits behind the page and never takes a click. 100lvh: a phone's address bar sliding away must not
+   uncover a strip at the bottom. */
+.o3d-canvas { position: fixed; inset: 0 auto auto 0; width: 100vw; height: 100vh; height: 100lvh; z-index: 0; display: block;
+  pointer-events: none; }
+/* A stage that is one part of the page, not the whole background: it stays put while its steps scroll over it. */
+.o3d-canvas.o3d-inflow { position: sticky; inset: auto; top: 0; width: 100%; height: 100vh; height: 100svh; }
+/* No WebGL: the canvas goes and the page's own still background shows (style html.no-3d in the site's stylesheet). */
+html.no-3d .o3d-canvas { display: none; }
+/* Everything of the page itself goes above the picture. */
+.o3d-page { position: relative; z-index: 1; }
+
+/* A cover over the first moments, while shaders compile, lifted on the first drawn frame. It only ever shows when
+   the script is running (html.o3d-loading), so a page without script is never left covered. */
+.o3d-veil { position: fixed; inset: 0; z-index: 50; background: var(--o3d-veil, #0a0d12); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 1.1s cubic-bezier(.22, 1, .36, 1), visibility 0s linear 1.1s; }
+html.o3d-loading .o3d-veil { opacity: 1; visibility: visible; transition: none; }
+
+/* Words over a moving picture need something behind them. A soft shade on the side the text is on. */
+.o3d-scrim { position: relative; isolation: isolate; }
+.o3d-scrim::before { content: ""; position: absolute; inset: -12% -18%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, var(--o3d-scrim, rgba(6, 9, 14, .62)), transparent); }
+
+/* Text arriving. Hidden only once the script has run; shown at once for a visitor who asked for less motion. */
+html.o3d-js [data-reveal]:not([data-reveal="words"]):not([data-reveal="stagger"]) {
+  transition: opacity .9s cubic-bezier(.22, 1, .36, 1), transform .9s cubic-bezier(.22, 1, .36, 1); }
+html.o3d-js [data-reveal]:not([data-reveal="words"]):not([data-reveal="stagger"]):not(.is-in) { opacity: 0; transform: translateY(18px); }
+html.o3d-js [data-reveal="stagger"] > * {
+  transition: opacity .8s cubic-bezier(.22, 1, .36, 1), transform .8s cubic-bezier(.22, 1, .36, 1); transition-delay: calc(var(--i, 0) * 70ms); }
+html.o3d-js [data-reveal="stagger"]:not(.is-in) > * { opacity: 0; transform: translateY(16px); }
+.o3d-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .14em; margin-bottom: -.14em; }
+html.o3d-js [data-reveal="words"] .o3d-w > span { display: inline-block;
+  transition: transform 1s cubic-bezier(.22, 1, .36, 1); transition-delay: calc(var(--i, 0) * 38ms); }
+html.o3d-js [data-reveal="words"]:not(.is-in) .o3d-w > span { transform: translateY(112%); }
+@media (prefers-reduced-motion: reduce) {
+  html.o3d-js [data-reveal], html.o3d-js [data-reveal="stagger"] > *, html.o3d-js [data-reveal="words"] .o3d-w > span {
+    opacity: 1 !important; transform: none !important; transition: none !important; }
+  .o3d-veil { transition: none; }
+}

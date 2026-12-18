@@ -1,0 +1,11 @@
+{% if job %}
+<div class="job job-{{ job.status }}" {% if job.status == 'running' %}hx-get="{{ root }}/brand/{{ brand.slug }}/job" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {% if job.status == 'running' %}
+    Writing the week's posts with the local model... this takes a minute or two.
+  {% elif job.status == 'done' %}
+    Last plan: {{ job.message }} <a href="{{ root }}/brand/{{ brand.slug }}">Refresh</a>
+  {% else %}
+    Last plan failed: {{ job.message }}
+  {% endif %}
+</div>
+{% endif %}

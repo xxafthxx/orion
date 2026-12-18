@@ -1,0 +1,27 @@
+<article class="card st-{{ p.status }}">
+  <div class="meta">
+    <span class="status">{{ p.status }}</span>
+    <span class="kind">{{ p.kind }}</span>
+    <span>{{ p.channel }}</span>{% if p.theme %}<span>{{ p.theme }}</span>{% endif %}
+    <span class="when">{{ p.scheduled_at | local(tz) }}</span>
+    <a class="id" href="{{ root }}/post/{{ p.id }}">#{{ p.id }}</a>
+  </div>
+  <a href="{{ root }}/post/{{ p.id }}" class="body">
+    <pre>{{ compose_text(p) }}</pre>
+    {% set imgs = images_of(p) %}
+    {% if imgs %}<div class="thumbs">{% for i in imgs %}{% if is_video(i) %}<video src="{{ root }}/file?path={{ quote(i) }}" muted playsinline preload="metadata"></video>{% else %}<img src="{{ root }}/file?path={{ quote(i) }}" alt="">{% endif %}{% endfor %}</div>{% endif %}
+  </a>
+  {% if p.error %}<p class="error">{{ p.error }}</p>{% endif %}
+  <div class="actions">
+    {% if p.status in ('draft', 'failed') %}
+    <form method="post" action="{{ root }}/post/{{ p.id }}/approve"><input type="hidden" name="next" value="/brand/{{ p.brand }}"><button class="primary">Approve</button></form>
+    {% endif %}
+    {% if p.status in ('approved', 'scheduled') %}
+    <form method="post" action="{{ root }}/post/{{ p.id }}/unapprove"><input type="hidden" name="next" value="/brand/{{ p.brand }}"><button>Unapprove</button></form>
+    {% endif %}
+    <a class="button" href="{{ root }}/post/{{ p.id }}">Edit</a>
+    {% if p.status not in ('posting',) %}
+    <form method="post" action="{{ root }}/post/{{ p.id }}/reject"><input type="hidden" name="next" value="/brand/{{ p.brand }}"><button class="ghost">Reject</button></form>
+    {% endif %}
+  </div>
+</article>

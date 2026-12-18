@@ -1,0 +1,19 @@
+{% extends "_base.html" %}
+{% block style %}
+body{background:{% if theme.glow %}radial-gradient(ellipse 80% 45% at 50% 108%, rgba(255,90,31,.34), rgba(255,90,31,.08) 55%, transparent 75%), {% endif %}var(--inv-bg);color:var(--inv-ink)}
+.brand{color:#fff}
+.q{font-family:var(--serif);font-size:260px;line-height:.6;color:var(--accent);margin-top:110px;height:140px}
+.h{font-size:100px;color:var(--inv-ink);max-height:640px}
+.ask{font-size:34px;font-weight:700;color:rgba(255,255,255,.7)}
+.url{color:rgba(255,255,255,.85)}
+.ring{position:absolute;left:-180px;bottom:-180px;width:520px;height:520px;border-radius:50%;border:60px solid rgba(255,90,31,.12)}
+{% endblock %}
+{% block body %}
+<div class="ring"></div>
+<div class="frame">
+  <div class="top">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'Your turn' }}</span></div>
+  <div class="q">&ldquo;</div>
+  <h1 class="h" data-maxh="640" data-min="56">{{ spec.headline | hl }}</h1>
+  <div class="foot"><span class="ask">Tell us in the comments</span><span class="url">{{ footer }}</span></div>
+</div>
+{% endblock %}

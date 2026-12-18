@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Marketing Agent{% endblock %}</title>
+<link rel="stylesheet" href="{{ root }}/static/style.css?v={{ css_v }}">
+<script src="https://unpkg.com/htmx.org@1.9.12" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="{{ root }}/">Marketing Agent</a>
+  <nav class="brands">
+    {% for b in brands %}<a href="{{ root }}/brand/{{ b.slug }}" class="{{ 'on' if brand and brand.slug == b.slug }}">{{ b.name }}</a>{% endfor %}
+  </nav>
+  {% if brand %}
+  <nav class="views">
+    <a href="{{ root }}/brand/{{ brand.slug }}">Queue</a>
+    <a href="{{ root }}/brand/{{ brand.slug }}/calendar">Calendar</a>
+    <a href="{{ root }}/brand/{{ brand.slug }}/history">History</a>
+  </nav>
+  {% endif %}
+  <span class="spacer"></span>
+  <a href="{{ root }}/notifications" class="bell">Alerts{% if unseen %} <b class="badge">{{ unseen }}</b>{% endif %}</a>
+  <span class="pill {{ 'ok' if runner_on else 'off' }}" title="Background runner that publishes due posts">Runner {{ 'stopping' if runner_stopping else ('on' if runner_on else 'off') }}</span>
+  <form method="post" action="{{ root }}/runner/stop">
+    <button type="submit" class="danger" {{ 'disabled' if not runner_on }} title="Stop queued publishing. Any publish already underway will finish.">Stop runner</button>
+  </form>
+</header>
+<main>
+  {% if msg %}<div class="flash">{{ msg }}</div>{% endif %}
+  {% if err %}<div class="flash err">{{ err }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,159 @@
+{% extends "_base.html" %}
+{# Before/after reel in the style of the brand's own reels: calm scenes held long enough to read.
+   hook -> "Before" (desktop + phone, problems) -> ONE orange wipe -> "After" (wins) -> how it works -> end card.
+   Nothing scrolls; motion is fades, list items appearing, and a single wipe. #}
+{% block duration %}{{ end_at + 3.0 }}{% endblock %}
+{% block fps %}60{% endblock %}
+{% block style %}
+{% if reel %}
+.frame{padding:150px 70px 300px}
+{% set HEAD_Y, DESK_Y, DESK_W, PH_W, PH_Y, LIST_Y, LIST_W = 100, 280, 100, 300, 620, 965, 600 %}
+{% else %}
+.frame{padding:70px 70px 70px}
+{% set HEAD_Y, DESK_Y, DESK_W, PH_W, PH_Y, LIST_Y, LIST_W = 40, 170, 88, 250, 420, 760, 540 %}
+{% endif %}
+.stage{position:relative;flex:1;min-height:0}
+[data-scene],[data-scenes]{opacity:0}
+/* hook */
+.hook{position:absolute;left:0;right:0;top:0;bottom:{{ 180 if reel else 80 }}px;display:flex;flex-direction:column;justify-content:center;gap:{{ 30 if reel else 24 }}px}
+.hook .eyebrow{font-size:{{ 26 if reel else 22 }}px}
+.hook .h{font-size:{{ 116 if reel else 96 }}px;max-height:{{ 560 if reel else 420 }}px}
+.hook .rule{width:120px;height:6px;border-radius:3px;background:var(--accent)}
+.hook .sub{font-size:{{ 38 if reel else 32 }}px;font-weight:600;color:var(--ink2);line-height:1.35;max-width:860px}
+/* headings */
+.head{position:absolute;left:0;right:0;top:{{ HEAD_Y }}px;text-align:center}
+.head .eyebrow{display:block;font-size:{{ 22 if reel else 19 }}px;margin-bottom:12px}
+.head .t{font-family:var(--hfont);font-weight:{{ 800 if theme.heading == 'sans' else 600 }};font-size:{{ 68 if reel else 56 }}px;line-height:1.1;letter-spacing:-.02em}
+.head .t em{font-style:{{ 'normal' if theme.heading == 'sans' else 'italic' }};color:var(--accent)}
+/* devices: big desktop, phone overlapping its lower right, list in the space beside the phone */
+.comp{position:absolute;inset:0}
+.desk{position:absolute;left:0;top:{{ DESK_Y }}px;width:{{ DESK_W }}%}
+.desk .view{aspect-ratio:16/10}
+.phone{position:absolute;right:{{ 0 if reel else 10 }}px;top:{{ PH_Y }}px;width:{{ PH_W }}px;aspect-ratio:390/800;border-radius:{{ 44 if reel else 38 }}px;background:var(--device);padding:{{ 11 if reel else 9 }}px;z-index:2;
+  box-shadow:0 34px 70px -20px rgba(0,0,0,{{ 0.8 if theme.mode == 'dark' else 0.45 }}){% if theme.mode == 'dark' %},0 0 0 1px rgba(255,255,255,.1){% endif %}}
+.phone .view{height:100%;border-radius:{{ 34 if reel else 30 }}px}
+.view{position:relative;overflow:hidden;background:#fff}
+.layer{position:absolute;inset:0}
+.layer img{width:100%;display:block}
+.after{clip-path:inset(0 0 0 100%)}
+.wipe{position:absolute;top:{{ DESK_Y - 20 }}px;height:{{ (PH_Y + PH_W * 800 / 390) - DESK_Y + 60 }}px;left:0;width:{{ 6 if reel else 5 }}px;margin-left:-{{ 3 if reel else 2.5 }}px;
+  background:var(--accent);z-index:5;opacity:0;box-shadow:0 0 22px rgba(255,90,31,.6)}
+.knob{position:absolute;left:50%;top:{{ (PH_Y - DESK_Y) * 0.55 + 20 }}px;width:{{ 84 if reel else 70 }}px;height:{{ 84 if reel else 70 }}px;margin:-{{ 42 if reel else 35 }}px 0 0 -{{ 42 if reel else 35 }}px;
+  border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 {{ 5 if reel else 4 }}px rgba(255,255,255,.95),0 12px 28px rgba(0,0,0,.35)}
+.knob svg{width:58%;height:58%}
+.tag{position:absolute;top:{{ 58 if reel else 54 }}px;left:14px;z-index:3;font-size:{{ 20 if reel else 17 }}px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:8px 15px;border-radius:999px}
+.tag.b{background:rgba(21,23,28,.85);color:#fff}
+.tag.a{background:var(--accent);color:#fff;opacity:0}
+.list{position:absolute;left:0;top:{{ LIST_Y }}px;width:{{ LIST_W }}px;display:flex;flex-direction:column;gap:{{ 24 if reel else 16 }}px}
+.li{display:flex;align-items:center;gap:14px;width:max-content;max-width:100%;font-size:{{ 35 if reel else 28 }}px;font-weight:700;color:var(--ink);line-height:1.2;
+  padding:{{ 10 if reel else 8 }}px {{ 24 if reel else 20 }}px {{ 10 if reel else 8 }}px {{ 10 if reel else 8 }}px;border-radius:999px;background:{{ 'rgba(255,255,255,.07)' if theme.mode == 'dark' else 'rgba(21,23,28,.06)' }}}
+.li i{flex:none;width:{{ 42 if reel else 36 }}px;height:{{ 42 if reel else 36 }}px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:{{ 24 if reel else 21 }}px;font-weight:800;color:#fff}
+.li.x i{background:var(--bad, #d5393b)}
+.li.ok i{background:var(--good, #1a8f5b)}
+/* how it works */
+.steps{position:absolute;left:0;right:0;top:0;bottom:{{ 120 if reel else 40 }}px;display:flex;flex-direction:column;justify-content:center;gap:{{ 22 if reel else 18 }}px}
+.steps .t{font-family:var(--hfont);font-weight:{{ 800 if theme.heading == 'sans' else 600 }};font-size:{{ 76 if reel else 62 }}px;margin-bottom:{{ 16 if reel else 10 }}px}
+.st{display:flex;gap:24px;align-items:flex-start;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:{{ 30 if reel else 24 }}px {{ 32 if reel else 26 }}px}
+.st b{flex:none;width:{{ 60 if reel else 52 }}px;height:{{ 60 if reel else 52 }}px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:{{ 30 if reel else 26 }}px;display:flex;align-items:center;justify-content:center}
+.st h3{font-size:{{ 38 if reel else 31 }}px;font-weight:800;margin-bottom:6px}
+.st p{font-size:{{ 29 if reel else 24 }}px;line-height:1.35;color:var(--muted);font-weight:600}
+{% endblock %}
+{% block body %}
+{% set site = '' if sc.blur else sc.site %}
+<div class="frame">
+  <div class="top" data-scene="hook">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'Real example' }}</span></div>
+  <div class="stage">
+    <div class="hook" data-scene="hook">
+      <span class="eyebrow">Design audit + redesign</span>
+      <h1 class="h" data-maxh="{{ 560 if reel else 420 }}" data-min="56">{{ spec.headline | hl }}</h1>
+      <span class="rule"></span>
+      <p class="sub">{{ (spec.points or [''])[0] or 'Free design score for any page in about two minutes.' }}</p>
+    </div>
+
+    <div class="head" data-scene="before"><span class="eyebrow">The original page</span><div class="t"><em>Before:</em> {{ site or 'a real site' }}</div></div>
+    <div class="head" data-scene="after"><span class="eyebrow">Same text, logo and photos</span><div class="t"><em>After:</em> new design</div></div>
+
+    <div class="comp" data-scenes="before after">
+      <div class="desk browser">
+        <div class="bar"><i></i><i></i><i></i><span>{{ site }}</span></div>
+        <div class="view" data-dev="d">
+          <div class="layer {{ 'blur' if sc.blur }}"><img src="{{ sc.before or sc.before_full }}"></div>
+          <div class="layer after {{ 'blur' if sc.blur }}"><img src="{{ sc.after or sc.after_full }}"></div>
+          <span class="tag b">Before</span><span class="tag a">After</span>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="view" data-dev="m">
+          <div class="layer {{ 'blur' if sc.blur }}"><img src="{{ sc.before_phone or sc.before_phone_full }}"></div>
+          <div class="layer after {{ 'blur' if sc.blur }}"><img src="{{ sc.after_phone or sc.after_phone_full }}"></div>
+        </div>
+      </div>
+      <div class="wipe"><span class="knob"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-5 6 5 6"/><path d="M15 6l5 6-5 6"/></svg></span></div>
+    </div>
+
+    <div class="list" data-scene="before">
+      {% for it in (sc.issues or [sc.before_notes])[:4] %}<div class="li x" data-delay="{{ 0.9 + 0.45 * loop.index0 }}"><i>&#10005;</i><span>{{ it }}</span></div>{% endfor %}
+    </div>
+    <div class="list" data-scene="after">
+      {% for it in (sc.wins or [sc.after_notes])[:4] %}<div class="li ok" data-delay="{{ 1.4 + 0.45 * loop.index0 }}"><i>&#10003;</i><span>{{ it }}</span></div>{% endfor %}
+    </div>
+
+    {% if steps %}
+    <div class="steps" data-scene="steps">
+      <div class="t">How it works</div>
+      {% for s in steps %}<div class="st" data-delay="{{ 0.4 + 0.5 * loop.index0 }}"><b>{{ loop.index }}</b><div><h3>{{ s.title }}</h3><p>{{ s.text }}</p></div></div>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% include "_endcard.html" %}
+<script>
+(function () {
+  var S = {{ scenes | tojson }}, FADE = 0.5, WIPE = 1.1;
+  var scene = {}; S.forEach(function (s) { scene[s.id] = s; });
+  function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function ease(x) { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); }   // smootherstep
+  var comp, wipe, tagA, tagB, devs = [], blocks = [];
+  function setup() {
+    comp = document.querySelector('.comp'); wipe = document.querySelector('.wipe');
+    tagA = document.querySelector('.tag.a'); tagB = document.querySelector('.tag.b');
+    var cr = comp.getBoundingClientRect();
+    document.querySelectorAll('.view').forEach(function (v) {
+      var r = v.getBoundingClientRect();
+      devs.push({ after: v.querySelector('.after'), left: r.left - cr.left, w: r.width });
+    });
+    document.querySelectorAll('[data-scene],[data-scenes]').forEach(function (el) {
+      var ids = (el.dataset.scene || el.dataset.scenes).split(' ');
+      var a = Math.min.apply(null, ids.map(function (i) { return scene[i].a; }));
+      var b = Math.max.apply(null, ids.map(function (i) { return scene[i].b; }));
+      blocks.push({ el: el, a: a, b: b, first: ids[0] === S[0].id,
+                    items: [].slice.call(el.querySelectorAll('[data-delay]')) });
+    });
+  }
+  window.__seek = function (t) {
+    if (!comp) return;
+    blocks.forEach(function (b) {
+      var o = Math.min(b.first ? 1 : ease((t - b.a) / FADE), ease((b.b - t) / FADE));
+      b.el.style.opacity = o;
+      b.el.style.transform = 'translateY(' + ((1 - o) * 18) + 'px)';
+      b.items.forEach(function (it) {
+        var oi = ease((t - b.a - parseFloat(it.dataset.delay)) / 0.55);
+        it.style.opacity = oi; it.style.transform = 'translateY(' + ((1 - oi) * 14) + 'px)';
+      });
+    });
+    // The one wipe: at the start of "after", the redesign sweeps in from the right.
+    var p = scene.after ? ease((t - scene.after.a - 0.15) / WIPE) : 0;
+    var W = comp.getBoundingClientRect().width, x = (1 - p) * W;
+    devs.forEach(function (d) {
+      d.after.style.clipPath = 'inset(0 0 0 ' + Math.max(0, Math.min(d.w, x - d.left)) + 'px)';
+    });
+    wipe.style.left = x + 'px';
+    wipe.style.opacity = Math.min(clamp(p / 0.05), clamp((1 - p) / 0.05));
+    tagB.style.opacity = 1 - clamp(p * 3);
+    tagA.style.opacity = clamp((p - 0.7) / 0.3);
+  };
+  window.__beforeReady = function () { setup(); window.__seek(0); };
+})();
+</script>
+{% endblock %}

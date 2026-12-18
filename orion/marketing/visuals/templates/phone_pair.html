@@ -1,0 +1,22 @@
+{% extends "_base.html" %}
+{% block style %}
+.h{font-size:80px;margin:44px 0 40px;max-height:260px}
+.phones{display:flex;justify-content:center;gap:48px}
+.ph{position:relative;width:350px;height:740px;border-radius:52px;background:var(--device);padding:14px;box-shadow:0 30px 60px -22px rgba(21,23,28,.5)}
+.ph .scr{width:100%;height:100%;border-radius:40px;overflow:hidden;background:#fff}
+.ph .scr img{width:100%;display:block}
+.ph .tag{top:-16px}
+.ph .tag.before{left:50%;transform:translateX(-50%)}
+.ph .tag.after{right:auto;left:50%;transform:translateX(-50%)}
+{% endblock %}
+{% block body %}
+<div class="frame">
+  <div class="top">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'On a phone' }}</span></div>
+  <h1 class="h" data-maxh="260" data-min="48">{{ spec.headline | hl }}</h1>
+  <div class="phones">
+    <div class="ph"><span class="tag before">Before</span><div class="scr"><img class="{{ 'blur' if sc.blur }}" src="{{ sc.before_phone }}"></div></div>
+    <div class="ph"><span class="tag after">After</span><div class="scr"><img class="{{ 'blur' if sc.blur }}" src="{{ sc.after_phone }}"></div></div>
+  </div>
+  <div class="foot"><span class="url">{{ footer }}</span><span class="cta">{{ spec.cta or 'Check yours on a phone' }}</span></div>
+</div>
+{% endblock %}

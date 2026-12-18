@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ORION</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/orion.css">
+<script type="importmap">
+{"imports": {"three": "/vendor/three/three.module.min.js", "three/addons/": "/vendor/three/"}}
+</script>
+</head>
+<body data-state="idle">
+<div class="bg-grid"></div>
+<div class="bg-vignette"></div>
+
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" class="l1"/>
+      <path d="M24 3a21 21 0 0 1 18.2 10.5" class="l2"/>
+      <path d="M24 45a21 21 0 0 1-18.2-10.5" class="l2"/>
+      <circle cx="24" cy="24" r="13" class="l3"/>
+      <circle cx="24" cy="24" r="4.5" class="l4"/>
+    </svg>
+    <div>
+      <h1>ORION</h1><a href="/mobile" target="_blank" rel="noopener">Mobile</a>
+      <a href="#mindmap" id="mind-open" title="Fly into the core to explore your notes (Esc to return)">Mind map</a>
+      <a href="#fullcore" id="full-core" title="Hide both side panels so the core fills the window (\)">Full core</a>
+      <a href="#style" id="mode-toggle" title="Switch between floating windows and the classic side panels">Classic panels</a>
+      <a href="/music-studio" target="_blank" rel="noopener">Music Studio</a>
+      <a href="#settings" id="settings-open" title="Microphone, voice, conversation timing, models, client details and keys">Settings</a>
+      <small>PERSONAL INTELLIGENCE &nbsp;//&nbsp; LOCAL</small>
+    </div>
+  </div>
+  <div class="chips">
+    <span class="chip" id="chip-link"><i></i>LINK</span>
+    <span class="chip" id="chip-llm"><i></i><b>LLM</b></span>
+    <span class="chip" id="chip-voice"><i></i>VOICE</span>
+    <span class="chip" id="chip-agent"><i></i>MARKETING</span>
+    <span class="chip" id="chip-tools"><i></i><b>TOOLS</b></span>
+  </div>
+  <div class="clock">
+    <span id="clock-time">--:--:--</span>
+    <small id="clock-date">&nbsp;</small>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="col left" id="col-left">
+    <article class="panel" id="p-mission">
+      <header><h2>Mission Control</h2><span class="meta" id="task-count">0 ACTIVE</span></header>
+      <div class="body" id="tasks"><p class="empty">No active processes.</p></div>
+    </article>
+    <article class="panel grow" id="p-chat">
+      <header><h2>Conversation</h2><span class="meta" id="chat-meta">&nbsp;</span></header>
+      <div class="body" id="chat"></div>
+    </article>
+  </section>
+
+  <section class="col centre">
+    <nav class="win-dock" id="win-dock" aria-label="Windows"></nav>
+    <div class="stage" id="stage">
+      <canvas id="core"></canvas>
+      <div id="labels"></div>
+      <div class="readout tl"><b>NEURAL CORE</b><span id="ro-model">--</span></div>
+      <div class="readout tr"><b>SATELLITES</b><span id="ro-nodes">0</span></div>
+    </div>
+    <button type="button" class="edge-toggle left" id="toggle-left" aria-controls="col-left" aria-expanded="true"
+      title="Hide the left panels ([)"><span aria-hidden="true">&#8249;</span></button>
+    <button type="button" class="edge-toggle right" id="toggle-right" aria-controls="col-right" aria-expanded="true"
+      title="Hide the right panels (])"><span aria-hidden="true">&#8250;</span></button>
+    <div class="dock" id="dock">
+    <div class="dock-row">
+      <div class="readout bl"><b>NET</b><span id="ro-net">-- / --</span></div>
+      <div class="state">
+        <span id="state-text">CONNECTING</span>
+        <small id="state-sub">&nbsp;</small>
+      </div>
+      <div class="readout br"><b>DISK C:</b><span id="ro-disk">--</span></div>
+    </div>
+    <div id="image-tray" aria-live="polite"></div>
+    <div class="voicebar">
+      <button id="mic" class="mic" title="Click and speak, or hold to talk (Space)">
+        <svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15z"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7" fill="none"/></svg>
+      </button>
+      <canvas id="wave" height="44"></canvas>
+      <form id="form" autocomplete="off">
+        <button type="button" id="attach-image" title="Attach images">IMAGE</button>
+        <input id="image-files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <input id="text" type="text" placeholder="Type a command for ORION…" spellcheck="false">
+        <button type="submit" id="send" title="Send (Enter)">SEND</button>
+      </form>
+      <button id="handsfree" class="toggle" title="Hands-free: say “Orion, …”">HANDS-FREE</button>
+      <button id="mirror" class="toggle" title="Mirror: ORION watches you through the camera and copies your movements. The picture stays on this PC.">MIRROR</button>
+      <button id="voice-train-open" class="toggle" title="Teach ORION your voice and your room">VOICE</button>
+      <button id="stop" class="toggle danger" title="Stop (Esc)">STOP</button>
+    </div>
+    </div>
+  </section>
+
+  <section class="col right" id="col-right">
+    <article class="panel" id="p-system">
+      <header><h2>System</h2><span class="meta" id="sys-meta">&nbsp;</span></header>
+      <div class="body gauges" id="gauges"></div>
+    </article>
+    <article class="panel" id="p-marketing">
+      <header><h2>Marketing Queue</h2><span class="meta" id="mk-meta">&nbsp;</span></header>
+      <div class="body" id="marketing"><p class="empty">Waiting for data…</p></div>
+    </article>
+    <article class="panel" id="p-reminders">
+      <header><h2>Reminders</h2><span class="meta" id="rem-meta">0</span></header>
+      <div class="body" id="reminders"><p class="empty">None pending.</p></div>
+    </article>
+    <article class="panel grow" id="p-leads">
+      <header><h2>Leads</h2><span class="meta" id="leads-meta">0</span></header>
+      <div class="body" id="leads"><p class="empty">No leads yet. Ask: “find clients: dentists in Leeds”.</p></div>
+    </article>
+    <article class="panel" id="p-feed">
+      <header><h2>Live Feed</h2><span class="meta">&nbsp;</span></header>
+      <div class="body" id="feed"></div>
+    </article>
+  </section>
+</main>
+
+<div id="windows"></div>
+<div id="alerts"></div>
+<section id="phone-pair" class="access-panel" hidden aria-labelledby="pair-title">
+  <h2 id="pair-title">Pair this phone</h2>
+  <p>On your PC, open Mobile in the authenticated ORION dashboard and generate a pairing code.</p>
+  <form id="phone-pair-form">
+    <label for="phone-code">One-time pairing code</label>
+    <input id="phone-code" autocomplete="off" autocapitalize="characters" maxlength="10" required>
+    <button class="btn" type="submit">Pair phone</button>
+  </form>
+  <p id="pair-notice" role="status">Enter the code here to use the full dashboard.</p>
+</section>
+<dialog id="remote-confirm" class="access-panel" aria-labelledby="remote-title">
+  <h2 id="remote-title">Run this instruction on your PC?</h2>
+  <p id="remote-review"></p>
+  <p>Approve only an instruction you intended. This confirmation expires in one minute.</p>
+  <button id="remote-approve" class="btn">Approve once</button>
+  <button id="remote-decline" class="btn">Cancel</button>
+</dialog>
+<dialog id="voice-train" class="access-panel" aria-labelledby="vt-title">
+  <h2 id="vt-title">Teach ORION your voice</h2>
+  <p>About four minutes. Everything is recorded with this microphone and stays on this PC. Afterwards ORION wakes
+    on your “Orion”, ignores music and background noise, and treats other voices as silence.</p>
+  <p id="vt-step" class="meta"></p>
+  <p id="vt-prompt" aria-live="polite"></p>
+  <button id="vt-record" class="btn">RECORD</button>
+  <button id="vt-skip" class="btn">SKIP</button>
+  <button id="vt-train" class="btn">TRAIN</button>
+  <button id="vt-close" class="btn">CLOSE</button>
+  <p id="vt-status" role="status"></p>
+</dialog>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Runtime data: database, memory, voice profiles, wake-word models, leads, logs, browser profiles, keys
+data/
+projects/
+*.log
+.orion-access-key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node / builds
+node_modules/
+studio/node_modules/
+studio/dist/
+studio/public/jobs/
+orion/agency/kit3d/node_modules/
+
+# Large or licence-restricted assets fetched/built locally (see README)
+ui/vendor/mediapipe/*.task
+ui/vendor/mediapipe/*.mjs
+ui/vendor/mediapipe/wasm/
+ui/assets/humanoid*.json
+ui/assets/clips/
+studio/public/orion/*.png
+assets-src/**/*.fbx
+assets-src/**/*.glb
+assets-src/**/*.npz
+assets-src/**/*.blend
+assets-src/**/*.blend1
+
+# Archives and backups
+*.zip
+*.7z
+
+# Agent / editor notes
+.claude/
+CLAUDE.local.md

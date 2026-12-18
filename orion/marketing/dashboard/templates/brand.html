@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} · Queue{% endblock %}
+{% block content %}
+<section class="head">
+  <div>
+    <h1>{{ brand.name }}</h1>
+    <p class="muted">Model: {% if llm_ok %}{{ llm_msg }}{% else %}<span class="bad">{{ llm_msg }}</span>{% endif %}
+      · Times in {{ brand.data.timezone }}</p>
+  </div>
+  <form method="post" action="{{ root }}/brand/{{ brand.slug }}/plan" class="plan">
+    <label>Week starting <input type="date" name="start" value="{{ tomorrow }}"></label>
+    <button class="primary" {% if not llm_ok %}disabled{% endif %}>Generate a week of posts</button>
+  </form>
+</section>
+
+{% for w in warnings %}<div class="flash err">{{ w }}</div>{% endfor %}
+{% if blocked %}
+<div class="note">Not used until you set <code>owner_agreed: true</code> or <code>anonymized: true</code> in the profile:
+  {% for a in blocked %}<code>{{ a.file }}</code>{{ ', ' if not loop.last }}{% endfor %}</div>
+{% endif %}
+
+{% include "_job.html" %}
+
+{% set labels = {'failed': 'Failed: needs attention', 'draft': 'Drafts: waiting for your approval', 'approved': 'Approved, no time set', 'scheduled': 'Scheduled', 'posting': 'Posting now'} %}
+{% for status, posts in groups.items() if posts %}
+<h2>{{ labels[status] }} <span class="count">{{ posts|length }}</span></h2>
+<div class="grid">
+  {% for p in posts %}{% include "_card.html" %}{% endfor %}
+</div>
+{% else %}
+<p class="empty">Nothing in the queue. Generate a week of posts to start.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} · History{% endblock %}
+{% block content %}
+<h1>{{ brand.name }} · History</h1>
+<table class="history">
+  <thead><tr><th>#</th><th>Status</th><th>When</th><th>Kind</th><th>Theme</th><th>Text</th><th>Screenshot</th></tr></thead>
+  <tbody>
+  {% for p in posts %}
+  <tr class="st-{{ p.status }}">
+    <td><a href="{{ root }}/post/{{ p.id }}">#{{ p.id }}</a></td>
+    <td><span class="status">{{ p.status }}</span></td>
+    <td>{{ (p.posted_at or p.scheduled_at) | local(tz) }}</td>
+    <td>{{ p.kind }}</td><td>{{ p.theme or "-" }}</td>
+    <td>{{ p.text[:120] }}{% if p.error %}<p class="error">{{ p.error }}</p>{% endif %}</td>
+    <td>{% if p.screenshot %}<a href="{{ root }}/file?path={{ quote(p.screenshot) }}" target="_blank"><img class="mini" src="{{ root }}/file?path={{ quote(p.screenshot) }}" alt=""></a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="empty">Nothing posted yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

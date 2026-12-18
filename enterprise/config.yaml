@@ -1,0 +1,146 @@
+# ORION Enterprise settings. No secrets here: keys are read from the project's .env by name and never printed.
+
+server:
+  host: 127.0.0.1          # localhost only
+  port: 8795
+  also_served_on: [8790]   # ORION serves the same dashboard at /enterprise (desktop session only)
+
+# The night shift (python -m enterprise work; ORION starts and watches it). Minutes between runs of each job;
+# 0 switches a job off. Everything here is read-only measurement and arithmetic.
+work:
+  every_minutes:
+    books: 1               # one reading of every order book (8 venues x 9 coins)
+    books_daily: 1440      # replay the last 24 h with fees, keep the summary, prune raw quotes
+    funding: 1440          # trailing 90-day funding on BTC and ETH
+    media: 720             # channel scan; every video's views are remembered
+    media_discover: 10080  # weekly: search for channels the scout does not know yet (needs the YouTube key)
+    subjects: 30           # the local model labels new titles (quiet hours only); counting finds subjects
+    housekeeping: 60       # audit check, stale approvals, overrun experiments
+  quiet_hours: [1, 7]      # local time; jobs that use the language model run only then, so ORION never waits
+  subjects_per_run: 300    # about 75 seconds of the local model per run
+  keep_quote_days: 7
+  funding_reopen_pct: 12
+  media_event_multiple: 10
+  media_event_min_median: 3000   # a channel's usual views must be at least this for its outlier to be announced
+
+
+# Money. The engine has no payment credentials and no code path that pays, trades or transfers. These limits bound
+# what an experiment may RECORD as spent; raising any of them needs the owner's approval (approvals table).
+budget:
+  currency: EUR
+  monthly_total_eur: 150            # all departments together, actual money
+  per_experiment_default_eur: 0     # an experiment has no money until an approval grants it
+  commerce_pod_cap_eur: 150         # print-on-demand experiment ceiling (owner's figure), still needs approval
+
+# What needs the owner's approval, always. `read_only_zero_cost` experiments (no spend, no account, nothing public,
+# nothing sent) are the only kind pre-authorised by policy.
+approvals:
+  preapproved: [read_only_zero_cost]
+  expire_hours: 168
+
+# Outbound network: GET only, to these hosts (suffix match), each with a minimum gap between requests in seconds.
+network:
+  allow:
+    api.binance.com: 0.15
+    fapi.binance.com: 0.25
+    api.kraken.com: 1.0
+    api.exchange.coinbase.com: 0.25
+    www.okx.com: 0.2
+    api.bybit.com: 0.15
+    api.kucoin.com: 0.2
+    www.bitstamp.net: 0.3
+    api.gateio.ws: 0.2
+    hn.algolia.com: 0.5
+    api.github.com: 6.5            # unauthenticated search: 10 requests a minute
+    www.youtube.com: 1.0           # channel RSS feeds and public channel pages only
+    api.search.brave.com: 1.2      # free plan: one request a second
+    export.arxiv.org: 3.0
+    yields.llama.fi: 2.0
+    www.googleapis.com: 0.2        # YouTube Data API, only when YOUTUBE_API_KEY is set
+    api.llama.fi: 2.0
+  daily_caps:                      # requests per host per day (protects free quotas)
+    api.search.brave.com: 40
+    api.github.com: 200
+  timeout_s: 20
+
+llm:
+  # Model routing. Bulk reading and extraction: the local model (free). Deep research, challenge and writing: an
+  # agent session the owner starts (Claude Code or Codex on his subscriptions), which writes through the same
+  # registry and passes the same gates. No per-call paid API is used anywhere.
+  host: http://localhost:11434
+  model: gemma4:12b
+  num_ctx: 24576          # the same window ORION's assistant uses, so Ollama keeps ONE copy loaded instead of
+                          # reloading the model every time the two take turns
+  timeout_s: 120
+
+scoring:
+  # Weights sum to 1. Each criterion is scored 0-5 with the evidence it rests on.
+  weights:
+    demand: 0.20            # proof that people want it / that the financial edge exists in real data
+    monetization: 0.15      # proof somebody pays, and how much
+    competition: 0.10       # 5 = open field, 0 = saturated by strong incumbents
+    differentiation: 0.10   # what we would do that the existing answers do not
+    time_to_revenue: 0.10   # 5 = first euro inside a month
+    capital: 0.05           # share of the monthly budget
+    automation: 0.10        # share of the work that can run without the owner
+    feasibility: 0.10       # can it be built with this PC and these skills
+    scalability: 0.05
+    risk: 0.05              # 5 = little regulatory, platform or legal exposure
+  unsupported_cap: 2        # a criterion with no A-C evidence behind it cannot score above this
+  confidence: {A: 1.0, B: 0.8, C: 0.5, D: 0.2, none: 0.2}
+  research_threshold: 55    # ranked score needed to earn deep research
+  reject_below: 35
+
+pursuit:
+  calls_per_idea: 6          # expert calls one "yes" may use before ORION comes back to the owner
+  steps_on_yes: 3            # how many of them run straight away when he says yes (the rest at night)
+
+quant:
+  bases: [BTC, ETH, SOL, XRP, DOGE, ADA, LINK, LTC, AVAX]
+  quote: USDT
+  sizes_usd: [500, 2000, 10000]
+  interval_s: 20
+  max_leg_skew_s: 1.0       # both sides of a comparison must have been read within this many seconds
+  # Base-tier TAKER fees in percent. Taken from the venues' published schedules as the author knew them; NOT
+  # re-read on the day. Conclusions are therefore also reported as a break-even fee, which does not depend on them.
+  taker_fee_pct: {binance: 0.10, okx: 0.10, bybit: 0.10, kucoin: 0.10, gate: 0.10, kraken: 0.40, bitstamp: 0.40,
+                  coinbase: 0.60}
+  rebalance_bps: 2          # moving inventory back between venues, spread over the trades it pays for
+  funding:
+    symbols: [BTC, ETH, SOL, XRP, DOGE]
+    perp_taker_fee_pct: 0.05
+    spot_taker_fee_pct: 0.10
+    margin_fraction: 0.5    # collateral posted for the short perp, as a share of notional (2x leverage)
+    hold_days: 30           # positions are opened and closed this often in the simulation
+
+media:
+  # Channels watched, by niche: handle -> channel id. Views come from YouTube's own public RSS
+  # feed (a channel's latest 15 uploads). With YOUTUBE_API_KEY in .env the scout can also search for small channels
+  # and read subscriber counts, which the feed does not carry.
+  channels:                    # niche -> { handle: channel id }; add the channels you want watched
+    economics:
+      SomeChannelHandle: UCxxxxxxxxxxxxxxxxxxxxxx
+  # With a key the scout reads 30 uploads a channel and subscriber counts, and once a week searches for channels it
+  # does not know yet (each search costs 100 of the 10,000 free units a day).
+  api_units_per_day: 6000
+  uploads_per_channel: 30
+  small_channel_subs: 250000      # "small" for the purpose of noticing an outsider's success
+  discover:
+    min_subs: 2000
+    max_subs: 400000
+    min_videos: 8
+    max_new_per_niche: 25
+    max_per_niche: 75             # found channels kept per niche in total
+    queries:
+      economics: ["economy explained", "why the economy", "economic collapse explained", "AI bubble economics"]
+      engineering: ["engineering explained", "megaproject documentary", "how it was built", "infrastructure failure"]
+      ai_technology: ["AI explained", "tech industry explained", "semiconductor documentary", "AI data centers"]
+      business: ["business documentary", "company rise and fall", "how this company makes money", "business explained"]
+  outlier_multiplier: 3.0   # a video this many times its channel's median counts as an outlier
+  min_age_days: 3           # younger videos have not collected their views yet
+
+ventures:
+  hn_queries: ["is there a tool", "I would pay for", "I'd pay for", "wish there was a tool", "looking for a tool",
+               "sick of manually", "we built an internal tool"]
+  hn_days: 120
+  hn_min_points: 3

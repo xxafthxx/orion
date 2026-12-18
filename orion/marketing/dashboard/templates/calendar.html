@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ brand.name }} · Calendar{% endblock %}
+{% block content %}
+<section class="head">
+  <h1>{{ brand.name }} · {{ days[0].strftime('%d %b') }} – {{ days[-1].strftime('%d %b %Y') }}</h1>
+  <div class="actions">
+    <a class="button" href="?offset={{ offset - 1 }}">&larr; Previous</a>
+    <a class="button" href="?offset=0">This week</a>
+    <a class="button" href="?offset={{ offset + 1 }}">Next &rarr;</a>
+  </div>
+</section>
+<div class="calendar">
+  {% for d in days %}
+  <div class="day {{ 'today' if d == today }}">
+    <h3>{{ d.strftime('%a %d') }}</h3>
+    {% for p in by_day[d] %}
+    <a href="{{ root }}/post/{{ p.id }}" class="ev st-{{ p.status }}">
+      <b>{{ p.scheduled_at | local(tz, '%H:%M') }}</b> {{ p.kind }}
+      <span class="status">{{ p.status }}</span>
+      <small>{{ p.text[:70] }}…</small>
+    </a>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

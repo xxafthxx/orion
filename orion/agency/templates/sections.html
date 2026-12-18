@@ -1,0 +1,669 @@
+{# The section library. One macro per type and design, named <type>_<design>; orion/agency/sections.py decides which
+   a block gets, and scripts/section_catalogue.py lays every one of them out to look through (data/library).
+   Every word and picture in a block is the business's own. Markup is plain and semantic (lists are lists, quotes
+   are quotes, questions are <details>) and every picture carries its size. Motion is asked for with data attributes
+   that assets/site.js acts on (site.js explains them); without script, or for a visitor who asked for less motion,
+   each section is simply there. #}
+{% from "_macros.html" import icon, shots with context %}
+
+{% macro open(b, extra='', attrs='') -%}
+<section class="sx sx-{{ b.type }} v-{{ b.design }} t-{{ b.tone }}{% if extra %} {{ extra }}{% endif %}" id="{{ b.id }}"{% if attrs %} {{ attrs | safe }}{% endif %}>
+  <div class="wrap">
+{%- endmacro %}
+{% macro shut() %}  </div>
+</section>
+{% endmacro %}
+{% macro arrows(num=false) -%}
+<div class="sl-nav">{% if num %}<span class="sl-num num" data-num></span>{% endif %}<button type="button" class="sl-btn" data-prev aria-label="{{ s.labels.prev }}">{{ icon('back') }}</button><button type="button" class="sl-btn" data-next aria-label="{{ s.labels.next }}">{{ icon('arrow') }}</button></div>
+{%- endmacro %}
+{% macro head(b, nav=false) -%}
+{% if b.heading or b.intro or nav %}<div class="sx-head{% if b.more or nav %} with-link{% endif %}" data-rv="up"><div>{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{% for p in b.intro %}<p>{{ p }}</p>{% endfor %}</div>{% if nav %}{{ arrows() }}{% elif b.more %}<a class="link" href="{{ b.more.file }}">{{ b.more.label }}{{ icon('arrow') }}</a>{% endif %}</div>{% endif %}
+{%- endmacro %}
+{% macro paras(b) -%}
+{% if b.paras %}<div class="prose">{% for p in b.paras %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+{% for rows in b.lists %}<ul class="ticks">{% for r in rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>{% endfor %}
+{%- endmacro %}
+{# A large photograph is offered in two sizes (design.py makes the smaller), so a card does not download a poster. #}
+{% macro img(ph, alt='', cls='', sizes='(max-width:820px) 100vw, 50vw') -%}
+<img{% if cls %} class="{{ cls }}"{% endif %} src="{{ ph.file }}"{% if s.small and s.small[ph.file] %} srcset="{{ s.small[ph.file] }} 900w, {{ ph.file }} {{ ph.w }}w" sizes="{{ sizes }}"{% endif %} alt="{{ ph.alt or alt }}" width="{{ ph.w }}" height="{{ ph.h }}" loading="lazy">
+{%- endmacro %}
+{% macro more(b) -%}
+{% if b.more %}<a class="link" href="{{ b.more.file }}">{{ b.more.label }}{{ icon('arrow') }}</a>{% endif %}
+{%- endmacro %}
+
+{# ================================================================== words #}
+{% macro prose_column(b) %}{{ open(b, '' if b.heading else 'bare') }}
+    <div class="cols" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}<div>{{ paras(b) }}</div></div>
+{{ shut() }}{% endmacro %}
+
+{% macro prose_statement(b) %}{{ open(b) }}
+    {% if b.heading %}<h2 class="kick" data-rv="up">{{ b.heading }}</h2>{% endif %}
+    {% if b.paras %}<p class="big" data-rv="up">{{ b.paras[0] }}</p>{% endif %}
+    {% if b.paras[1:] or b.lists %}<div class="rest" data-rv="up">{% if b.paras[1:] %}<div class="prose">{% for p in b.paras[1:] %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+      {% for rows in b.lists %}<ul class="ticks">{% for r in rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>{% endfor %}</div>{% endif %}
+{{ shut() }}{% endmacro %}
+
+{% macro prose_centered(b) %}{{ open(b) }}
+    <div class="mid" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{{ paras(b) }}</div>
+{{ shut() }}{% endmacro %}
+
+{# a drop capital and two columns, as a magazine opens a piece #}
+{% macro prose_drop(b) %}{{ open(b) }}
+    {% if b.heading %}<h2 data-rv="words">{{ b.heading }}</h2>{% endif %}
+    <div class="dropped" data-rv="up">{% for p in b.paras %}<p>{{ p }}</p>{% endfor %}</div>
+    {% for rows in b.lists %}<ul class="ticks" data-rv="up">{% for r in rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>{% endfor %}
+{{ shut() }}{% endmacro %}
+
+{# the heading and the opening sentence large on the left, the rest beside a rule #}
+{% macro prose_aside(b) %}{{ open(b) }}
+    <div class="aside">
+      <div class="aside-lead" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{% if b.paras %}<p class="big">{{ b.paras[0] }}</p>{% endif %}</div>
+      <div class="aside-rest" data-rv="up">{% if b.paras[1:] %}<div class="prose">{% for p in b.paras[1:] %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+        {% for rows in b.lists %}<ul class="ticks">{% for r in rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>{% endfor %}</div>
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# a statement whose words light up one by one as it is scrolled through #}
+{% macro prose_fill(b) %}{{ open(b) }}
+    {% if b.heading %}<h2 class="kick" data-rv="up">{{ b.heading }}</h2>{% endif %}
+    {% if b.paras %}{% set words = b.paras[0].split() %}<p class="big fill" data-p="view" style="--n:{{ words | length }}">{% for w in words %}<span style="--i:{{ loop.index0 }}">{{ w }}</span> {% endfor %}</p>{% endif %}
+    {% if b.paras[1:] or b.lists %}<div class="rest" data-rv="up">{% if b.paras[1:] %}<div class="prose">{% for p in b.paras[1:] %}<p>{{ p }}</p>{% endfor %}</div>{% endif %}
+      {% for rows in b.lists %}<ul class="ticks">{% for r in rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>{% endfor %}</div>{% endif %}
+{{ shut() }}{% endmacro %}
+
+{# the text on a raised card with a bar of the brand colour #}
+{% macro prose_card(b) %}{{ open(b) }}
+    <div class="pcard" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{{ paras(b) }}</div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== words beside a photograph #}
+{% macro _media(b, fig='', figattrs='', rv='up') %}{{ open(b, 'flip' if b.flip else '') }}
+    <div class="media">
+      <div class="media-text" data-rv="{{ 'right' if b.flip else 'left' }}">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{{ paras(b) }}</div>
+      <figure class="media-photo{% if b.photo.h > b.photo.w * 1.15 %} tall{% endif %}{% if fig %} {{ fig }}{% endif %}"{% if figattrs %} {{ figattrs | safe }}{% endif %} data-rv="{{ rv }}">{{ img(b.photo, b.heading or pg.title) }}</figure>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro media_split(b) %}{{ _media(b, rv='clip') }}{% endmacro %}
+{% macro media_overlap(b) %}{{ _media(b) }}{% endmacro %}
+{% macro media_framed(b) %}{{ _media(b, rv='zoom') }}{% endmacro %}
+{% macro media_bleed(b) %}{{ _media(b, rv='clip') }}{% endmacro %}
+{% macro media_parallax(b) %}{{ _media(b, 'par', 'data-p="view"', 'fade') }}{% endmacro %}
+{% macro media_sticky(b) %}{{ _media(b, rv='fade') }}{% endmacro %}
+{% macro media_tilt(b) %}{{ _media(b, rv='tilt') }}{% endmacro %}
+{% macro media_zoom(b) %}{{ _media(b, 'zoomer', 'data-p="view"', 'fade') }}{% endmacro %}
+{% macro media_arch(b) %}{{ _media(b, rv='clip') }}{% endmacro %}
+{# the photograph across the page, the words on a card that overlaps its lower edge #}
+{% macro media_over(b) %}{{ open(b, 'flip' if b.flip else '') }}
+    <figure class="over-photo par" data-p="view" data-rv="fade">{{ img(b.photo, b.heading or pg.title, sizes='100vw') }}</figure>
+    <div class="over-card" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{{ paras(b) }}</div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== lists #}
+{% macro list_ticks(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="ticks" data-rv-each>{% for r in b['items'] %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+
+{% macro list_chips(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="chips" data-rv-each="zoom">{% for r in b['items'] %}<li>{{ r }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+
+{% macro list_columns(b) %}{{ open(b) }}{{ head(b) }}
+    <ol class="rowlist" data-rv="up">{% for r in b['items'] %}<li><span class="n">{{ '%02d' % loop.index }}</span><span>{{ r }}</span></li>{% endfor %}</ol>
+{{ shut() }}{% endmacro %}
+
+{# a ribbon of the items that runs across the page for ever #}
+{% macro list_marquee(b) %}{{ open(b) }}{{ head(b) }}
+  </div>
+  <div class="mq big-mq" data-speed="70"><ul class="mq-track">{% for r in b['items'] %}<li>{{ r }}</li>{% endfor %}</ul></div>
+  <div class="mq big-mq rev thin" data-speed="50" aria-hidden="true"><ul class="mq-track">{% for r in b['items'] | reverse %}<li>{{ r }}</li>{% endfor %}</ul></div>
+  <div class="wrap">
+{{ shut() }}{% endmacro %}
+
+{# numbered cells on a ruled grid #}
+{% macro list_grid(b) %}{{ open(b) }}{{ head(b) }}
+    <ol class="cells" data-rv-each>{% for r in b['items'] %}<li><span class="n">{{ '%02d' % loop.index }}</span><span>{{ r }}</span></li>{% endfor %}</ol>
+{{ shut() }}{% endmacro %}
+
+{# each item a line of large type #}
+{% macro list_big(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="biglist" data-rv-each>{% for r in b['items'] %}<li><span>{{ r }}</span><span class="n">{{ '%02d' % loop.index }}</span></li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+
+{% macro _groups(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="grp n{{ [b['items'] | length, 4] | min }}" data-rv-each>{% for g in b['items'] %}
+      <article><h3>{{ g.title }}</h3><ul>{% for r in g.rows %}<li>{{ r }}</li>{% endfor %}</ul></article>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro groups_cards(b) %}{{ _groups(b) }}{% endmacro %}
+{% macro groups_ledger(b) %}{{ _groups(b) }}{% endmacro %}
+
+{# one group at a time, chosen from a row of tabs #}
+{% macro groups_tabs(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="tabs" data-tabs data-rv="up">
+      <div class="tablist" role="tablist">{% for g in b['items'] %}<button type="button" role="tab" id="{{ b.id }}-t{{ loop.index }}" aria-controls="{{ b.id }}-p{{ loop.index }}">{{ g.title }}</button>{% endfor %}</div>
+      {% for g in b['items'] %}<div class="tabpanel" role="tabpanel" id="{{ b.id }}-p{{ loop.index }}" aria-labelledby="{{ b.id }}-t{{ loop.index }}"><ul class="ticks">{% for r in g.rows %}<li>{{ icon('check') }}<span>{{ r }}</span></li>{% endfor %}</ul></div>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+
+{% macro groups_accordion(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="faq wide" data-rv-each>{% for g in b['items'] %}
+      <details{% if loop.first %} open{% endif %}><summary><h3>{{ g.title }}</h3><span class="count num">{{ g.rows | length }}</span><span class="mark" aria-hidden="true"></span></summary><ul class="chips">{% for r in g.rows %}<li>{{ r }}</li>{% endfor %}</ul></details>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== several short points #}
+{% macro _features(b, attrs='') %}{{ open(b) }}{{ head(b) }}
+    <div class="feat n{{ [b['items'] | length, 6] | min }}" data-rv-each>{% for f in b['items'] %}
+      <article{% if attrs %} {{ attrs | safe }}{% endif %} style="--k:{{ loop.index0 }}"><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ f.title }}</h3><div>{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div></article>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro features_numbered(b) %}{{ _features(b) }}{% endmacro %}
+{% macro features_cards(b) %}{{ _features(b) }}{% endmacro %}
+{% macro features_rows(b) %}{{ _features(b) }}{% endmacro %}
+{% macro features_bento(b) %}{{ _features(b) }}{% endmacro %}
+{% macro features_spot(b) %}{{ _features(b, 'data-spot') }}{% endmacro %}
+{% macro features_zigzag(b) %}{{ _features(b) }}{% endmacro %}
+{# cards that slide up over one another as the page is scrolled #}
+{% macro features_stack(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="stack">{% for f in b['items'] %}
+      <article style="--k:{{ loop.index0 }}"><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><div><h3>{{ f.title }}</h3>{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div></article>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{# the titles down the left; the one under the pointer is read on the right #}
+{% macro features_tabs(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="vtabs" data-tabs="hover" data-rv="up">
+      <div class="vtablist" role="tablist" aria-orientation="vertical">{% for f in b['items'] %}<button type="button" role="tab" id="{{ b.id }}-t{{ loop.index }}" aria-controls="{{ b.id }}-p{{ loop.index }}"><span class="n">{{ '%02d' % loop.index }}</span>{{ f.title }}{{ icon('arrow') }}</button>{% endfor %}</div>
+      <div class="vpanels">{% for f in b['items'] %}<div class="tabpanel" role="tabpanel" id="{{ b.id }}-p{{ loop.index }}" aria-labelledby="{{ b.id }}-t{{ loop.index }}"><span class="gnum" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ f.title }}</h3>{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div>{% endfor %}</div>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro features_slider(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <div class="sl-row feat-sl" data-row>{% for f in b['items'] %}
+      <article><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ f.title }}</h3><div>{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div></article>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro features_accordion(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="faq wide" data-rv-each>{% for f in b['items'] %}
+      <details{% if loop.first %} open{% endif %}><summary><span class="n num">{{ '%02d' % loop.index }}</span><h3>{{ f.title }}</h3><span class="mark" aria-hidden="true"></span></summary><div class="prose">{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div></details>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{# the heading stays put on the left while the points run down the right #}
+{% macro features_split(b) %}{{ open(b) }}
+    <div class="fsplit">
+      <div class="fsplit-head" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{% for p in b.intro %}<p>{{ p }}</p>{% endfor %}{{ more(b) }}</div>
+      <div class="fsplit-list" data-rv-each>{% for f in b['items'] %}<article><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><div><h3>{{ f.title }}</h3>{% for p in f.text %}<p>{{ p }}</p>{% endfor %}</div></article>{% endfor %}</div>
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== steps #}
+{% macro _steps(b, attrs='') %}{{ open(b) }}{{ head(b) }}
+    <ol class="steps"{% if attrs %} {{ attrs | safe }}{% endif %} data-rv-each>{% for r in b['items'] %}<li><span class="n" aria-hidden="true">{{ loop.index }}</span><p>{{ r }}</p></li>{% endfor %}</ol>
+{{ shut() }}{% endmacro %}
+{% macro steps_rail(b) %}{{ _steps(b) }}{% endmacro %}
+{% macro steps_row(b) %}{{ _steps(b) }}{% endmacro %}
+{% macro steps_cards(b) %}{{ _steps(b) }}{% endmacro %}
+{% macro steps_chevrons(b) %}{{ _steps(b) }}{% endmacro %}
+{# a line down the middle that draws itself as the page is scrolled, a step to each side in turn #}
+{% macro steps_timeline(b) %}{{ _steps(b, 'data-p="view"') }}{% endmacro %}
+{# the page holds still while the steps pass sideways #}
+{% macro steps_pin(b) %}{{ open(b) }}
+    <div class="pin" data-p="pin" data-track style="--n:{{ b['items'] | length }}"><div class="pin-in">{{ head(b) }}
+      <ol class="pin-row steps" data-row>{% for r in b['items'] %}<li><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><p>{{ r }}</p></li>{% endfor %}</ol>
+      <div class="pin-bar" aria-hidden="true"><i></i></div>
+    </div></div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== people and cards #}
+{% macro _people(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="people" data-rv-each>{% for x in b['items'] %}
+      <li>{% if b.design != 'roster' %}{% if x.photo %}{{ img(x.photo, x.title) }}{% else %}<span class="ph" aria-hidden="true">{{ x.title[:1] }}</span>{% endif %}{% endif %}
+        <div><h3>{{ x.title }}</h3>{% for l in x.lines %}<p>{{ l }}</p>{% endfor %}</div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{% macro people_portraits(b) %}{{ _people(b) }}{% endmacro %}
+{% macro people_round(b) %}{{ _people(b) }}{% endmacro %}
+{% macro people_roster(b) %}{{ _people(b) }}{% endmacro %}
+{% macro people_hover(b) %}{{ _people(b) }}{% endmacro %}
+{% macro people_lead(b) %}{{ _people(b) }}{% endmacro %}
+{% macro people_slider(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <ul class="people sl-row" data-row>{% for x in b['items'] %}
+      <li>{% if x.photo %}{{ img(x.photo, x.title) }}{% else %}<span class="ph" aria-hidden="true">{{ x.title[:1] }}</span>{% endif %}
+        <div><h3>{{ x.title }}</h3>{% for l in x.lines %}<p>{{ l }}</p>{% endfor %}</div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+
+{% macro _cards(b, attrs='') %}{{ open(b) }}{{ head(b) }}
+    <ul class="cardrow n{{ [b['items'] | length, 6] | min }}" data-rv-each>{% for x in b['items'] %}
+      <li{% if attrs %} {{ attrs | safe }}{% endif %}>{% if x.photo %}<span class="cph">{{ img(x.photo, x.title) }}</span>{% endif %}<div><h3>{{ x.title }}</h3>{% for l in x.lines %}<p>{{ l }}</p>{% endfor %}</div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{% macro cards_cards(b) %}{{ _cards(b) }}{% endmacro %}
+{% macro cards_overlay(b) %}{{ _cards(b) }}{% endmacro %}
+{% macro cards_rows(b) %}{{ _cards(b) }}{% endmacro %}
+{% macro cards_tilt(b) %}{{ _cards(b, 'data-tilt="5"') }}{% endmacro %}
+{% macro cards_bento(b) %}{{ _cards(b) }}{% endmacro %}
+{% macro cards_slider(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <ul class="cardrow sl-row" data-row>{% for x in b['items'] %}
+      <li>{% if x.photo %}<span class="cph">{{ img(x.photo, x.title) }}</span>{% endif %}<div><h3>{{ x.title }}</h3>{% for l in x.lines %}<p>{{ l }}</p>{% endfor %}</div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{% macro cards_stack(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="stack wide">{% for x in b['items'] %}
+      <article style="--k:{{ loop.index0 }}"><div><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ x.title }}</h3>{% for l in x.lines %}<p>{{ l }}</p>{% endfor %}</div>{% if x.photo %}<figure>{{ img(x.photo, x.title) }}</figure>{% endif %}</article>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+
+{% macro tiles_tiles(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="offer pics n{{ b['items'] | length }}" data-rv-each="zoom">
+      {% for x in b['items'] %}<li><div class="tile">{{ img(x.photo) }}<div class="tile-in"><h3>{{ x.heading }}</h3></div></div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{# panels side by side; the one under the pointer opens wide #}
+{% macro tiles_expand(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="expand" data-rv="up">
+      {% for x in b['items'] %}<li{% if loop.first %} class="first"{% endif %}><div class="tile">{{ img(x.photo) }}<div class="tile-in"><span class="n">{{ '%02d' % loop.index }}</span><h3>{{ x.heading }}</h3></div></div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{% macro tiles_slider(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <ul class="sl-row tile-sl" data-row>
+      {% for x in b['items'] %}<li><div class="tile">{{ img(x.photo) }}<div class="tile-in"><h3>{{ x.heading }}</h3></div></div></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== what people said #}
+{% macro quote(x) -%}
+<figure><blockquote><p>{{ x.text }}</p></blockquote>{% if x.author %}<figcaption><span class="av" aria-hidden="true">{{ x.author[:1] }}</span>{{ x.author }}</figcaption>{% endif %}</figure>
+{%- endmacro %}
+{% macro _quotes(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="qs" data-rv-each>{% for x in b['items'] %}
+      {{ quote(x) }}{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro quotes_single(b) %}{{ _quotes(b) }}{% endmacro %}
+{% macro quotes_grid(b) %}{{ _quotes(b) }}{% endmacro %}
+{% macro quotes_wall(b) %}{{ _quotes(b) }}{% endmacro %}
+{% macro quotes_band(b) %}{{ _quotes(b) }}{% endmacro %}
+{% macro quotes_feature(b) %}{{ _quotes(b) }}{% endmacro %}
+{% macro quotes_bubbles(b) %}{{ _quotes(b) }}{% endmacro %}
+{# one at a time, large; they change by themselves, by the dots, or by dragging #}
+{% macro quotes_slider(b) %}{{ open(b, attrs='data-slider="center" data-auto="7" data-loop="1"') }}{{ head(b) }}
+    <div class="qs sl-row" data-row>{% for x in b['items'] %}
+      {{ quote(x) }}{% endfor %}
+    </div>
+    <div class="sl-foot"><div class="dots" data-dots></div>{{ arrows() }}</div>
+{{ shut() }}{% endmacro %}
+{# two rows of cards drifting past each other #}
+{% macro quotes_marquee(b) %}{{ open(b) }}{{ head(b) }}
+  </div>
+  {% set half = (b['items'] | length + 1) // 2 %}
+  <div class="mq qmq" data-speed="38"><div class="mq-track qs">{% for x in b['items'][:half] %}{{ quote(x) }}{% endfor %}</div></div>
+  {% if b['items'][half:] %}<div class="mq qmq rev" data-speed="32"><div class="mq-track qs">{% for x in b['items'][half:] %}{{ quote(x) }}{% endfor %}</div></div>{% endif %}
+  <div class="wrap">{{ more(b) }}
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== prices and tables #}
+{% macro _prices(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="prices" data-rv="up">{% for g in b.rows %}
+      <div class="pgroup{% if g.rows | length <= 10 %} tight{% endif %}">{% if g.group %}<h3>{{ g.group }}</h3>{% endif %}
+        <dl>{% for r in g.rows %}<div><dt>{{ r.name }}{% if r.note %}<small>{{ r.note }}</small>{% endif %}</dt><dd>{{ r.price }}</dd></div>{% endfor %}</dl></div>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro prices_list(b) %}{{ _prices(b) }}{% endmacro %}
+{% macro prices_leaders(b) %}{{ _prices(b) }}{% endmacro %}
+{% macro prices_cards(b) %}{{ _prices(b) }}{% endmacro %}
+{% macro prices_striped(b) %}{{ _prices(b) }}{% endmacro %}
+{% macro prices_tabs(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="tabs" data-tabs data-rv="up">
+      <div class="tablist" role="tablist">{% for g in b.rows %}<button type="button" role="tab" id="{{ b.id }}-t{{ loop.index }}" aria-controls="{{ b.id }}-p{{ loop.index }}">{{ g.group or s.labels.prices }}</button>{% endfor %}</div>
+      {% for g in b.rows %}<div class="tabpanel prices" role="tabpanel" id="{{ b.id }}-p{{ loop.index }}" aria-labelledby="{{ b.id }}-t{{ loop.index }}">
+        <dl>{% for r in g.rows %}<div><dt>{{ r.name }}{% if r.note %}<small>{{ r.note }}</small>{% endif %}</dt><dd>{{ r.price }}</dd></div>{% endfor %}</dl></div>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+
+{% macro _table(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="tbl" data-rv="up"><table>{% for row in b.rows %}<tr>{% for c in row %}{% if loop.first %}<th scope="row">{{ c }}</th>{% else %}<td>{{ c }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</table></div>
+{{ shut() }}{% endmacro %}
+{% macro table_table(b) %}{{ _table(b) }}{% endmacro %}
+{% macro table_striped(b) %}{{ _table(b) }}{% endmacro %}
+{% macro table_cards(b) %}{{ open(b) }}{{ head(b) }}
+    <dl class="tcards" data-rv-each>{% for row in b.rows %}<div><dt>{{ row[0] }}</dt>{% for c in row[1:] %}<dd>{{ c }}</dd>{% endfor %}</div>{% endfor %}</dl>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== questions #}
+{% macro _faqlist(b, cls='') -%}
+    <div class="faq{% if cls %} {{ cls }}{% endif %}" data-rv-each>{% for x in b['items'] %}
+      <details{% if loop.first %} open{% endif %}><summary><h3>{{ x.q }}</h3><span class="mark" aria-hidden="true"></span></summary><div class="prose">{% for p in x.a %}<p>{{ p }}</p>{% endfor %}</div></details>{% endfor %}
+    </div>
+{%- endmacro %}
+{% macro faq_accordion(b) %}{{ open(b) }}{{ head(b) }}
+{{ _faqlist(b) }}
+{{ shut() }}{% endmacro %}
+{% macro faq_cards(b) %}{{ open(b) }}{{ head(b) }}
+{{ _faqlist(b) }}
+{{ shut() }}{% endmacro %}
+{% macro faq_split(b) %}{{ open(b) }}
+    <div class="fsplit">
+      <div class="fsplit-head" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{% for p in b.intro %}<p>{{ p }}</p>{% endfor %}{{ more(b) }}</div>
+{{ _faqlist(b) }}
+    </div>
+{{ shut() }}{% endmacro %}
+{# every answer in sight: the question on the left, its answer on the right #}
+{% macro faq_open(b) %}{{ open(b) }}{{ head(b) }}
+    <dl class="qa" data-rv-each>{% for x in b['items'] %}<div><dt>{{ x.q }}</dt><dd>{% for p in x.a %}<p>{{ p }}</p>{% endfor %}</dd></div>{% endfor %}</dl>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== pictures (each opens large) #}
+{% macro _gallery(b, attrs='') %}{{ open(b) }}{{ head(b) }}
+    <ul class="gal n{{ [b['items'] | length, 6] | min }}" data-lightbox{% if attrs %} {{ attrs | safe }}{% endif %}{# a row that scrolls sideways comes in whole: a picture off to the right would wait unseen #} {% if b.design == 'strip' %}data-rv="up"{% else %}data-rv-each="zoom"{% endif %}>{% for x in b['items'] %}<li{% if x.h > x.w * 1.15 %} class="tall"{% endif %}>{{ img(x, b.heading or pg.title) }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+{% macro gallery_mosaic(b) %}{{ _gallery(b) }}{% endmacro %}
+{% macro gallery_grid(b) %}{{ _gallery(b) }}{% endmacro %}
+{% macro gallery_strip(b) %}{{ _gallery(b) }}{% endmacro %}
+{% macro gallery_masonry(b) %}{{ _gallery(b) }}{% endmacro %}
+{% macro gallery_stack(b) %}{{ _gallery(b) }}{% endmacro %}
+{% macro gallery_duo(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="duo" data-lightbox data-p="view">
+      <ul>{% for x in b['items'] %}{% if loop.index0 % 2 == 0 %}<li>{{ img(x, b.heading or pg.title) }}</li>{% endif %}{% endfor %}</ul>
+      <ul>{% for x in b['items'] %}{% if loop.index0 % 2 == 1 %}<li>{{ img(x, b.heading or pg.title) }}</li>{% endif %}{% endfor %}</ul>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro gallery_slider(b) %}{{ open(b, attrs='data-slider="center"') }}{{ head(b) }}
+    <ul class="sl-row gal-sl" data-row data-lightbox>{% for x in b['items'] %}<li>{{ img(x, b.heading or pg.title, sizes='86vw') }}</li>{% endfor %}</ul>
+    <div class="sl-foot"><div class="dots" data-dots></div>{{ arrows(num=true) }}</div>
+{{ shut() }}{% endmacro %}
+{% macro gallery_marquee(b) %}{{ open(b) }}{{ head(b) }}
+  </div>
+  <div class="mq gal-mq" data-speed="46" data-lightbox><ul class="mq-track">{% for x in b['items'] %}<li>{{ img(x, b.heading or pg.title) }}</li>{% endfor %}</ul></div>
+  <div class="wrap">
+{{ shut() }}{% endmacro %}
+{% macro gallery_pin(b) %}{{ open(b) }}
+    <div class="pin" data-p="pin" data-track style="--n:{{ b['items'] | length }}"><div class="pin-in">{{ head(b) }}
+      <ul class="pin-row gal-pin" data-row data-lightbox>{% for x in b['items'] %}<li>{{ img(x, b.heading or pg.title) }}</li>{% endfor %}</ul>
+      <div class="pin-bar" aria-hidden="true"><i></i></div>
+    </div></div>
+{{ shut() }}{% endmacro %}
+{# one picture large, the rest as a row to choose from #}
+{% macro gallery_film(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="film" data-tabs data-rv="up">
+      <div class="film-big" data-lightbox>{% for x in b['items'] %}<div class="tabpanel" role="tabpanel" id="{{ b.id }}-p{{ loop.index }}" aria-labelledby="{{ b.id }}-t{{ loop.index }}">{{ img(x, b.heading or pg.title, sizes='100vw') }}</div>{% endfor %}</div>
+      <div class="film-row" role="tablist">{% for x in b['items'] %}<button type="button" role="tab" id="{{ b.id }}-t{{ loop.index }}" aria-controls="{{ b.id }}-p{{ loop.index }}" aria-label="{{ loop.index }}"><img src="{{ x.file }}" alt="" loading="lazy" width="{{ x.w }}" height="{{ x.h }}"></button>{% endfor %}</div>
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== figures the business states (they count up) #}
+{% macro _stats(b) %}{{ open(b) }}{{ head(b) }}
+    <dl class="stats n{{ b['items'] | length }}" data-rv-each>{% for x in b['items'] %}<div><dt>{{ x.label }}</dt><dd data-count>{{ x.value }}</dd></div>{% endfor %}</dl>
+{{ shut() }}{% endmacro %}
+{% macro stats_band(b) %}{{ _stats(b) }}{% endmacro %}
+{% macro stats_cards(b) %}{{ _stats(b) }}{% endmacro %}
+{% macro stats_row(b) %}{{ _stats(b) }}{% endmacro %}
+{% macro stats_split(b) %}{{ open(b) }}
+    <div class="fsplit">
+      <div class="fsplit-head" data-rv="up">{% if b.heading %}<h2>{{ b.heading }}</h2>{% endif %}{% for p in b.intro %}<p>{{ p }}</p>{% endfor %}{{ more(b) }}</div>
+      <dl class="stats n{{ b['items'] | length }}" data-rv-each>{% for x in b['items'] %}<div><dt>{{ x.label }}</dt><dd data-count>{{ x.value }}</dd></div>{% endfor %}</dl>
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== ways to the site's other pages #}
+{% macro _related(b) %}{{ open(b) }}
+    <div class="sx-head" data-rv="up"><h2>{{ b.heading or s.labels.also }}</h2></div>
+    <ul class="rel n{{ b['items'] | length }}" data-rv-each>{% for x in b['items'] %}
+      <li><a href="{{ x.file }}">{% if x.photo and b.design in ('cards', 'tiles') %}{{ img(x.photo, x.label) }}{% endif %}<span class="rel-in"><b>{{ x.label }}</b>{% if x.text %}<span>{{ x.text }}</span>{% endif %}</span>{{ icon('arrow') }}</a></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{% macro related_cards(b) %}{{ _related(b) }}{% endmacro %}
+{% macro related_rows(b) %}{{ _related(b) }}{% endmacro %}
+{% macro related_tiles(b) %}{{ _related(b) }}{% endmacro %}
+{# a list in large type; the page's own picture follows the pointer #}
+{% macro related_follow(b) %}{{ open(b) }}
+    <div class="sx-head" data-rv="up"><h2>{{ b.heading or s.labels.also }}</h2></div>
+    <div class="follow" data-follow>
+      <ul class="biglist links" data-rv-each>{% for x in b['items'] %}<li data-src="{{ x.photo.file if x.photo else '' }}"><a href="{{ x.file }}"><span>{{ x.label }}</span>{{ icon('arrow') }}</a></li>{% endfor %}</ul>
+      <div class="follow-pic" data-pic aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro related_slider(b) %}{{ open(b, attrs='data-slider') }}
+    <div class="sx-head with-link" data-rv="up"><h2>{{ b.heading or s.labels.also }}</h2>{{ arrows() }}</div>
+    <ul class="rel sl-row" data-row>{% for x in b['items'] %}
+      <li><a href="{{ x.file }}">{% if x.photo %}{{ img(x.photo, x.label) }}{% endif %}<span class="rel-in"><b>{{ x.label }}</b>{% if x.text %}<span>{{ x.text }}</span>{% endif %}</span>{{ icon('arrow') }}</a></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== what the business offers (the home page) #}
+{% macro _offer_rows(b, kind) %}
+<section class="sec services sx-offer svc-{{ kind }} v-{{ b.design }} t-{{ b.tone }}" id="{{ b.id }}">
+  <div class="wrap">
+    <div class="head" data-rv="up"><h2>{{ b.heading }}</h2>{{ more(b) }}</div>
+    {% if kind == 'pics' %}
+    <ul class="offer pics n{{ b['items'] | length }}" data-rv-each="zoom">
+      {% for x in b['items'] %}<li><a class="tile" href="{{ x.file or b.fallback }}">{{ img(x.photo) }}<div class="tile-in"><h3>{{ x.heading }}</h3>{% if x.text %}<p>{{ x.text }}</p>{% endif %}</div></a></li>{% endfor %}
+    </ul>
+    {% else %}
+    <ul class="offer rows n{{ b['items'] | length }}" data-rv-each>
+      {% for x in b['items'] %}
+      <li>{% if x.file %}<a class="row" href="{{ x.file }}"><h3>{{ x.heading }}</h3><p>{{ x.text }}</p>{{ icon('arrow') }}</a>
+          {% else %}<div class="row plain"><h3>{{ x.heading }}</h3><p>{{ x.text }}</p></div>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endmacro %}
+{% macro offer_rows(b) %}{{ _offer_rows(b, 'rows') }}{% endmacro %}
+{% macro offer_cols(b) %}{{ _offer_rows(b, 'cols') }}{% endmacro %}
+{% macro offer_ledger(b) %}{{ _offer_rows(b, 'ledger') }}{% endmacro %}
+{% macro offer_pics(b) %}{{ _offer_rows(b, 'pics') }}{% endmacro %}
+{% macro _offer_item(x, b, n) -%}
+{% if x.file %}<a class="oc" href="{{ x.file }}">{% else %}<div class="oc">{% endif %}{% if x.photo %}<span class="cph">{{ img(x.photo, x.heading) }}</span>{% endif %}<span class="n" aria-hidden="true">{{ '%02d' % n }}</span><h3>{{ x.heading }}</h3>{% if x.text %}<p>{{ x.text }}</p>{% endif %}{% if x.file %}{{ icon('arrow') }}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+{# uneven cards: the first in the brand colour #}
+{% macro offer_bento(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="obento n{{ [b['items'] | length, 6] | min }}" data-rv-each>{% for x in b['items'] %}<li data-spot>{{ _offer_item(x, b, loop.index) }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+{# a numbered index, two to a row; a line fills under the one being pointed at #}
+{% macro offer_index(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="oindex" data-rv-each>{% for x in b['items'] %}<li>{{ _offer_item(x, b, loop.index) }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+{% macro offer_slider(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <ul class="sl-row oslide" data-row>{% for x in b['items'] %}<li>{{ _offer_item(x, b, loop.index) }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+{# a list in large type; each service's own photograph follows the pointer #}
+{% macro offer_follow(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="follow" data-follow>
+      <ul class="biglist links" data-rv-each>{% for x in b['items'] %}<li data-src="{{ x.photo.file if x.photo else '' }}">{% if x.file %}<a href="{{ x.file }}">{% else %}<div>{% endif %}<span>{{ x.heading }}</span>{% if x.text %}<small>{{ x.text }}</small>{% endif %}{% if x.file %}{{ icon('arrow') }}</a>{% else %}</div>{% endif %}</li>{% endfor %}</ul>
+      <div class="follow-pic" data-pic aria-hidden="true"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+    </div>
+{{ shut() }}{% endmacro %}
+{# photographs as panels; the one under the pointer opens wide #}
+{% macro offer_expand(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="expand" data-rv="up">
+      {% for x in b['items'] %}<li{% if loop.first %} class="first"{% endif %}><a class="tile" href="{{ x.file or b.fallback }}">{{ img(x.photo, x.heading) }}<div class="tile-in"><span class="n">{{ '%02d' % loop.index }}</span><h3>{{ x.heading }}</h3>{% if x.text %}<p>{{ x.text }}</p>{% endif %}</div></a></li>{% endfor %}
+    </ul>
+{{ shut() }}{% endmacro %}
+{# the services pass on the left while one panel stays in place on the right and changes with them #}
+{% macro offer_story(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="story" data-story>
+      <ol class="story-steps">{% for x in b['items'] %}<li data-step><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ x.heading }}</h3>{% if x.text %}<p>{{ x.text }}</p>{% endif %}{% if x.file %}<a class="link" href="{{ x.file }}">{{ s.labels.read_more }}{{ icon('arrow') }}</a>{% endif %}</li>{% endfor %}</ol>
+      <div class="story-pane" aria-hidden="true">{% for x in b['items'] %}<div class="story-shot" data-shot>{% if x.photo %}{{ img(x.photo) }}{% else %}<span>{{ '%02d' % loop.index }}</span>{% endif %}</div>{% endfor %}</div>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro offer_tabs(b) %}{{ open(b) }}{{ head(b) }}
+    <div class="tabs otabs" data-tabs data-rv="up">
+      <div class="tablist" role="tablist">{% for x in b['items'] %}<button type="button" role="tab" id="{{ b.id }}-t{{ loop.index }}" aria-controls="{{ b.id }}-p{{ loop.index }}">{{ x.heading }}</button>{% endfor %}</div>
+      {% for x in b['items'] %}<div class="tabpanel" role="tabpanel" id="{{ b.id }}-p{{ loop.index }}" aria-labelledby="{{ b.id }}-t{{ loop.index }}">
+        <div><span class="gnum" aria-hidden="true">{{ '%02d' % loop.index }}</span><h3>{{ x.heading }}</h3>{% if x.text %}<p>{{ x.text }}</p>{% endif %}{% if x.file %}<a class="link" href="{{ x.file }}">{{ s.labels.read_more }}{{ icon('arrow') }}</a>{% endif %}</div>
+        {% if x.photo %}<figure>{{ img(x.photo, x.heading) }}</figure>{% endif %}</div>{% endfor %}
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== about the business (the home page) #}
+{% macro _why(b) -%}
+<ul class="why" data-rv-each>{% for x in b.reasons %}<li><span class="tick">{{ icon('check') }}</span><b>{{ x.heading }}</b><span>{{ x.text }}</span></li>{% endfor %}</ul>
+{%- endmacro %}
+{% macro _aphoto(b, extra='') -%}
+<div class="about-photo{{ extra }}" data-rv="clip"><img src="{{ b.photo.file }}" alt="{{ b.photo.alt or s.name }}" loading="lazy" width="{{ b.photo.w }}" height="{{ b.photo.h }}"{% if b.photo.focus %} style="--focus:{{ b.photo.focus }}"{% endif %}></div>
+{%- endmacro %}
+{% macro about_split(b) %}
+<section class="sec about sx-about v-split t-{{ b.tone }}{% if not b.photo %} solo{% endif %}" id="{{ b.id }}">
+  <div class="wrap">
+    {% if b.photo %}{{ _aphoto(b) }}{% endif %}
+    <div data-rv="up">
+      <h2>{{ b.heading }}</h2>
+      {% if b.text %}<p>{{ b.text }}</p>{% endif %}
+      {% if b.photo and b.reasons %}{{ _why(b) }}{% endif %}
+      {{ more(b) }}
+    </div>
+    {% if not b.photo and b.reasons %}<div>{{ _why(b) }}</div>{% endif %}
+  </div>
+</section>
+{% endmacro %}
+{% macro about_statement(b) %}
+<section class="sec about about-statement sx-about v-statement t-{{ b.tone }}{% if not b.photo %} solo{% endif %}" id="{{ b.id }}">
+  <div class="wrap">
+    <h2 data-rv="up">{{ b.heading }}</h2>
+    <div class="text">
+      {% if b.text %}<p data-rv="up">{{ b.text }}</p>{% endif %}
+      {{ more(b) }}
+    </div>
+    {% if b.photo %}{{ _aphoto(b) }}{% endif %}
+    {% if b.reasons %}{{ _why(b) }}{% endif %}
+  </div>
+</section>
+{% endmacro %}
+{# the photograph wide, the account of the business on a card over its edge, the reasons in a row beneath #}
+{% macro about_card(b) %}{{ open(b) }}
+    {% if b.photo %}<figure class="over-photo par" data-p="view" data-rv="fade"><img src="{{ b.photo.file }}" alt="{{ b.photo.alt or s.name }}" loading="lazy" width="{{ b.photo.w }}" height="{{ b.photo.h }}"></figure>{% endif %}
+    <div class="over-card{% if not b.photo %} flat{% endif %}" data-rv="up"><h2>{{ b.heading }}</h2>{% if b.text %}<p>{{ b.text }}</p>{% endif %}{{ more(b) }}</div>
+    {% if b.reasons %}<ul class="whyrow" data-rv-each>{% for x in b.reasons %}<li><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><b>{{ x.heading }}</b><span>{{ x.text }}</span></li>{% endfor %}</ul>{% endif %}
+{{ shut() }}{% endmacro %}
+{# the heading holds its place on the left; the account and the reasons run down the right #}
+{% macro about_sticky(b) %}{{ open(b) }}
+    <div class="fsplit">
+      <div class="fsplit-head" data-rv="up"><h2>{{ b.heading }}</h2>{{ more(b) }}{% if b.photo %}{{ _aphoto(b, ' small') }}{% endif %}</div>
+      <div>
+        {% if b.text %}{% set words = b.text.split() %}<p class="big fill" data-p="view" style="--n:{{ words | length }}">{% for w in words %}<span style="--i:{{ loop.index0 }}">{{ w }}</span> {% endfor %}</p>{% endif %}
+        {% if b.reasons %}<div class="fsplit-list" data-rv-each>{% for x in b.reasons %}<article><span class="n" aria-hidden="true">{{ '%02d' % loop.index }}</span><div><h3>{{ x.heading }}</h3><p>{{ x.text }}</p></div></article>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== an invitation to get in touch, part way down a page #}
+{% macro _cta_btns(b) -%}
+<div class="cta-row">{% if b.phone %}<a class="btn" href="tel:{{ b.tel }}" data-magnet>{{ icon('phone') }}<span class="num">{{ b.phone }}</span></a>{% endif %}<a class="btn{% if b.phone %} ghost{% endif %}" href="{{ b.file }}">{{ b.label }}{{ icon('arrow') }}</a></div>
+{%- endmacro %}
+{% macro cta_band(b) %}{{ open(b) }}
+    <div class="cta-in" data-rv="up"><div><h2>{{ b.heading }}</h2>{% if b.text %}<p>{{ b.text }}</p>{% endif %}</div>{{ _cta_btns(b) }}</div>
+{{ shut() }}{% endmacro %}
+{% macro cta_card(b) %}{{ open(b) }}
+    <div class="cta-in" data-rv="zoom" data-spot><h2>{{ b.heading }}</h2>{% if b.text %}<p>{{ b.text }}</p>{% endif %}{{ _cta_btns(b) }}</div>
+{{ shut() }}{% endmacro %}
+{% macro cta_split(b) %}{{ open(b) }}
+    <div class="cta-in" data-rv="up"><div><h2>{{ b.heading }}</h2>{% if b.text %}<p>{{ b.text }}</p>{% endif %}</div>
+      <div class="cta-side">{% if b.phone %}<a class="big-phone num" href="tel:{{ b.tel }}">{{ b.phone }}</a>{% endif %}<a class="link" href="{{ b.file }}">{{ b.label }}{{ icon('arrow') }}</a></div></div>
+{{ shut() }}{% endmacro %}
+{% macro cta_photo(b) %}{{ open(b, attrs='data-p="view"') }}
+    {% if b.photo %}<div class="cta-bg" aria-hidden="true">{{ img(b.photo, sizes='100vw') }}</div>{% endif %}
+    <div class="cta-in" data-rv="up"><h2>{{ b.heading }}</h2>{% if b.text %}<p>{{ b.text }}</p>{% endif %}{{ _cta_btns(b) }}</div>
+{{ shut() }}{% endmacro %}
+{# the invitation itself runs across the page in very large type #}
+{% macro cta_marquee(b) %}{{ open(b) }}
+  </div>
+  <a class="mq cta-mq" data-speed="90" href="{{ b.file }}" aria-label="{{ b.heading }}"><span class="mq-track"><span>{{ b.heading }}</span><span class="dot" aria-hidden="true">{{ icon('arrow') }}</span></span></a>
+  <div class="wrap">
+    <div class="cta-in" data-rv="up">{% if b.text %}<p>{{ b.text }}</p>{% endif %}{{ _cta_btns(b) }}</div>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== a ribbon of words between two sections #}
+{% macro _ribbon(b, speed=60, rev=false, cls='') -%}
+  <div class="mq ribbon{% if rev %} rev{% endif %}{% if cls %} {{ cls }}{% endif %}" data-speed="{{ speed }}"><ul class="mq-track">{% for r in b['items'] %}<li>{{ r }}</li>{% endfor %}</ul></div>
+{%- endmacro %}
+{% macro marquee_ribbon(b) %}<section class="sx-marquee v-ribbon t-{{ b.tone }}" id="{{ b.id }}" aria-label="{{ b.heading }}">{{ _ribbon(b) }}</section>
+{% endmacro %}
+{% macro marquee_outline(b) %}<section class="sx-marquee v-outline t-{{ b.tone }}" id="{{ b.id }}" aria-label="{{ b.heading }}">{{ _ribbon(b, 80) }}</section>
+{% endmacro %}
+{% macro marquee_duo(b) %}<section class="sx-marquee v-duo t-{{ b.tone }}" id="{{ b.id }}" aria-label="{{ b.heading }}">{{ _ribbon(b, 56) }}{{ _ribbon(b, 44, true, 'second') }}</section>
+{% endmacro %}
+{% macro marquee_tilt(b) %}<section class="sx-marquee v-tilt t-{{ b.tone }}" id="{{ b.id }}" aria-label="{{ b.heading }}"><div class="tilted">{{ _ribbon(b, 64) }}</div><div class="tilted back" aria-hidden="true">{{ _ribbon(b, 48, true) }}</div></section>
+{% endmacro %}
+
+{# ================================================================== opening hours #}
+{% macro hours_table(b) %}{{ open(b) }}
+    <div class="fsplit">
+      <div class="fsplit-head" data-rv="up"><h2>{{ b.heading }}</h2>{% if b.address %}<p>{{ b.address }}</p>{% endif %}{{ more(b) }}</div>
+      <dl class="hrs" data-rv-each>{% for x in b['items'] %}<div><dt>{{ x.day }}</dt><dd class="num">{{ x.time }}</dd></div>{% endfor %}</dl>
+    </div>
+{{ shut() }}{% endmacro %}
+{% macro hours_cards(b) %}{{ open(b) }}{{ head(b) }}
+    <dl class="hrs cards" data-rv-each>{% for x in b['items'] %}<div><dt>{{ x.day }}</dt><dd class="num">{{ x.time }}</dd></div>{% endfor %}</dl>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== the business's history, year by year #}
+{% macro _timeline(b, attrs='') %}{{ open(b) }}{{ head(b) }}
+    <ol class="tl"{% if attrs %} {{ attrs | safe }}{% endif %} data-rv-each>{% for x in b['items'] %}<li><span class="yr num">{{ x.year }}</span><div>{% if x.title %}<h3>{{ x.title }}</h3>{% endif %}{% for p in x.text %}<p>{{ p }}</p>{% endfor %}</div></li>{% endfor %}</ol>
+{{ shut() }}{% endmacro %}
+{% macro timeline_line(b) %}{{ _timeline(b, 'data-p="view"') }}{% endmacro %}
+{% macro timeline_cards(b) %}{{ open(b, attrs='data-slider') }}{{ head(b, nav=true) }}
+    <ol class="tl sl-row" data-row>{% for x in b['items'] %}<li><span class="yr num">{{ x.year }}</span><div>{% if x.title %}<h3>{{ x.title }}</h3>{% endif %}{% for p in x.text %}<p>{{ p }}</p>{% endfor %}</div></li>{% endfor %}</ol>
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== marks of partners and accreditations #}
+{% macro logos_row(b) %}{{ open(b) }}{{ head(b) }}
+    <ul class="logos" data-rv-each="fade">{% for x in b['items'] %}<li>{{ img(x) }}</li>{% endfor %}</ul>
+{{ shut() }}{% endmacro %}
+{% macro logos_marquee(b) %}{{ open(b) }}{{ head(b) }}
+  </div>
+  <div class="mq logo-mq" data-speed="40"><ul class="mq-track logos">{% for x in b['items'] %}<li>{{ img(x) }}</li>{% endfor %}</ul></div>
+  <div class="wrap">
+{{ shut() }}{% endmacro %}
+
+{# ================================================================== how to reach the business (the contact page) #}
+{% macro _details() -%}
+<ul class="details">
+  {% if s.email %}<li>{{ icon('mail') }}<span><b>{{ s.labels.email }}</b><a href="mailto:{{ s.email }}">{{ s.email }}</a></span></li>{% endif %}
+  {% if s.address %}<li>{{ icon('pin') }}<span><b>{{ s.labels.address }}</b>{{ s.address }}<br><a class="link" style="margin-top:8px" href="https://www.google.com/maps/search/?api=1&amp;query={{ (s.name ~ ' ' ~ s.address) | urlencode }}" rel="noopener" target="_blank">{{ s.labels.directions }}{{ icon('arrow') }}</a></span></li>{% endif %}
+  {% if s.hours %}<li>{{ icon('clock') }}<span><b>{{ s.labels.hours }}</b>{% for h in s.hours %}{{ h }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></li>{% endif %}
+</ul>
+{%- endmacro %}
+{% macro _form() -%}
+<form class="form" onsubmit="return false" data-rv="up">
+  <label>{{ s.labels.form_name }}<input type="text" name="name" autocomplete="name"></label>
+  <label>{{ s.labels.form_contact }}<input type="text" name="contact"></label>
+  <label>{{ s.labels.form_msg }}<textarea name="message"></textarea></label>
+  <button class="btn" type="submit">{{ s.labels.form_send }}{{ icon('arrow') }}</button>
+</form>
+{%- endmacro %}
+{% macro contact_split(b) %}
+<section class="sec contact sx-contact v-split" id="{{ b.id }}">
+  <div class="wrap">
+    <div data-rv="up">
+      {% if s.phone %}<a class="big-phone num" href="tel:{{ s.tel }}">{{ s.phone }}</a>{% endif %}
+      {{ _details() }}
+    </div>
+    {{ _form() }}
+  </div>
+</section>
+{% endmacro %}
+{# each way of reaching them on a card of its own, the form beneath #}
+{% macro contact_cards(b) %}
+<section class="sec contact sx-contact v-cards" id="{{ b.id }}">
+  <div class="wrap">
+    <ul class="ccards" data-rv-each>
+      {% if s.phone %}<li><a href="tel:{{ s.tel }}">{{ icon('phone') }}<b>{{ s.labels.phone }}</b><span class="num">{{ s.phone }}</span></a></li>{% endif %}
+      {% if s.email %}<li><a href="mailto:{{ s.email }}">{{ icon('mail') }}<b>{{ s.labels.email }}</b><span>{{ s.email }}</span></a></li>{% endif %}
+      {% if s.address %}<li><a href="https://www.google.com/maps/search/?api=1&amp;query={{ (s.name ~ ' ' ~ s.address) | urlencode }}" rel="noopener" target="_blank">{{ icon('pin') }}<b>{{ s.labels.address }}</b><span>{{ s.address }}</span></a></li>{% endif %}
+      {% if s.hours %}<li><div>{{ icon('clock') }}<b>{{ s.labels.hours }}</b><span>{% for h in s.hours[:4] %}{{ h }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></div></li>{% endif %}
+    </ul>
+    {{ _form() }}
+  </div>
+</section>
+{% endmacro %}
+{# the form first and wide, the details in a dark column beside it #}
+{% macro contact_panel(b) %}
+<section class="sec contact sx-contact v-panel" id="{{ b.id }}">
+  <div class="wrap">
+    <div class="cpanel" data-rv="up">
+      {{ _form() }}
+      <div class="cside">{% if s.phone %}<a class="big-phone num" href="tel:{{ s.tel }}">{{ s.phone }}</a>{% endif %}{{ _details() }}</div>
+    </div>
+  </div>
+</section>
+{% endmacro %}

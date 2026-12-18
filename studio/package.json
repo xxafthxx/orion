@@ -1,0 +1,18 @@
+{
+  "name": "orion-studio",
+  "private": true,
+  "description": "ORION's video studio: ORION presents in stop motion beside animated elements (Remotion).",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.547",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.547"
+  },
+  "allowScripts": {
+    "esbuild@0.28.1": true
+  }
+}

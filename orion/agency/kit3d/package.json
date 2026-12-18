@@ -1,0 +1,7 @@
+{
+  "name": "orion-kit3d",
+  "private": true,
+  "description": "Builds dist/orion3d.min.js: three.js plus ORION's stage for scroll-driven 3D client sites, as one classic script.",
+  "scripts": { "build": "esbuild src/index.js --bundle --format=iife --global-name=ORION3D --minify --target=es2020 --legal-comments=none --banner:js=\"/* ORION3D stage for client sites. Includes three.js r170, (c) 2010-2024 three.js authors, MIT licence: see LICENSE-three.txt */\" --outfile=dist/orion3d.min.js" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.170.0" }
+}

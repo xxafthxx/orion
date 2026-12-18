@@ -1,0 +1,139 @@
+{# The parts every page of a generated site shares, as macros, so the library can show each on its own:
+   the strip above the header, the header with the business's own menu, a page's head, the home page's opening,
+   the close, the footer. Which variant each takes is a class on <html> (the look decides) or on the part. #}
+{% from "_macros.html" import icon with context %}
+
+{% macro topline(s) %}
+<div class="topline"><div class="wrap">
+  {% if s.hours %}<span>{{ icon('clock') }}{{ s.hours[0] }}</span>{% endif %}
+  {% if s.email %}<a href="mailto:{{ s.email }}">{{ icon('mail') }}{{ s.email }}</a>{% endif %}
+  {% if s.place %}<span>{{ icon('pin') }}{{ s.place }}</span>{% endif %}
+</div></div>
+{% endmacro %}
+
+{% macro header(s, here='') %}
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="index.html" aria-label="{{ s.name }}">
+      {% if s.logo %}<img src="{{ s.logo }}" alt="{{ s.name }}">{% if s.logo_with_name %}<span class="brand-name">{{ s.name }}</span>{% endif %}{% else %}<span class="brand-mark">{{ s.monogram }}</span><span class="brand-name">{{ s.name }}</span>{% endif %}
+    </a>
+    <nav class="nav" id="nav" aria-label="{{ s.labels.menu }}">
+      {% for n in s.nav %}<a href="{{ n.file }}"{% if n.file == here %} aria-current="page"{% endif %}>{{ n.label }}</a>{% endfor %}
+    </nav>
+    {% if s.phone %}<a class="btn sm" href="tel:{{ s.tel }}">{{ icon('phone') }}<span class="num">{{ s.phone }}</span></a>
+    {% else %}<a class="btn sm" href="{{ s.contact_file }}">{{ s.labels.contact_title }}</a>{% endif %}
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="{{ s.labels.menu }}">{{ icon('menu') }}</button>
+  </div>
+</header>
+{% endmacro %}
+
+{% macro phead(s, pg) %}
+<section class="phead{% if pg.photo %} pic{% endif %}{% if pg.head %} {{ pg.head }}{% endif %}">
+  <div class="wrap">
+    <div class="enter">
+      <nav class="crumbs" aria-label="{{ s.labels.you_are_here }}"><a href="index.html">{{ s.labels.home }}</a><span>/</span>{{ pg.label }}</nav>
+      <h1 data-rv="words">{{ pg.title }}</h1>
+      {% if pg.lead %}<p class="lead">{{ pg.lead }}</p>{% endif %}
+    </div>
+    {% if pg.photo %}<div class="phead-photo unveil"><img src="{{ pg.photo.file }}" alt="{{ pg.photo.alt or pg.title }}" width="{{ pg.photo.w }}" height="{{ pg.photo.h }}"{% if pg.photo.focus %} style="--focus:{{ pg.photo.focus }}"{% endif %}></div>{% endif %}
+  </div>
+</section>
+{% endmacro %}
+
+{# The home page's opening. Its composition is the art direction's (s.hero_kind); the words are the same in all. #}
+{% macro hero(s, tag='h1') %}
+{% macro picture(ph) -%}
+<img src="{{ ph.file }}" alt="{{ ph.alt or s.name }}" width="{{ ph.w }}" height="{{ ph.h }}"{% if ph.focus %} style="--focus:{{ ph.focus }}"{% endif %}>
+{%- endmacro %}
+{% set behind = s.hero_kind in ('diagonal', 'full', 'slides', 'glass', 'half') %}{# the photograph lies behind or beside the words, outside the column #}
+{% macro words() -%}
+    <div class="hero-copy enter">
+      <{{ tag }} class="hero-h{% if s.long_headline %} long{% endif %}" data-rv="words">{% if s.k.emph %}{{ s.t.headline | emph }}{% else %}{{ s.t.headline }}{% endif %}</{{ tag }}>
+      {% if s.t.subhead %}<p class="lead">{{ s.t.subhead }}</p>{% endif %}
+      <div class="cta-row">
+        {% if s.phone %}<a class="btn" href="tel:{{ s.tel }}" data-magnet>{{ icon('phone') }}{{ s.labels.call }} <span class="num">{{ s.phone }}</span></a>
+        {% else %}<a class="btn" href="{{ s.contact_file }}" data-magnet>{{ s.labels.contact_title }}{{ icon('arrow') }}</a>{% endif %}
+        {% if s.services %}<a class="btn ghost" href="{{ s.services_file or '#services' }}">{{ s.labels.see_services }}</a>{% endif %}
+      </div>
+      {% if s.rating or s.place or s.hours %}
+      <ul class="facts">
+        {% if s.rating %}<li>{{ icon('star') }}<span>{{ s.labels.rated }} <b>{{ s.rating.value }}</b>{% if s.rating.count %} · {{ s.rating.count }} {{ s.labels.reviews_n }}{% endif %}</span></li>{% endif %}
+        {% if s.place %}<li>{{ icon('pin') }}<span>{{ s.place }}</span></li>{% endif %}
+        {% if s.hours %}<li>{{ icon('clock') }}<span>{{ s.hours[0] }}</span></li>{% endif %}
+      </ul>
+      {% endif %}
+    </div>
+{%- endmacro %}
+{% if s.hero_kind == 'stage' %}
+{# One 3D model on a lit stage. It stays in place while the opening words and the first services scroll over it. #}
+<section class="hero stage">
+  <canvas id="stage" class="o3d-inflow" data-o3d-showpiece data-model="{{ s.stage.model }}" data-ground="{{ s.stage.ground }}" data-accent="{{ s.stage.accent }}"></canvas>
+  <div class="stage-steps">
+    <div class="stage-step"><div class="wrap">
+{{ words() }}    </div></div>
+    {% for x in s.services[:3] %}
+    <div class="stage-step"><div class="wrap"><div class="stage-card" data-reveal>
+      <span class="stage-n">{{ '%02d' % loop.index }}</span>
+      <h2>{{ x.heading }}</h2>
+      {% if x.text %}<p>{{ x.text }}</p>{% endif %}
+      {% if x.file or s.services_file %}<a class="link" href="{{ x.file or s.services_file }}">{{ s.labels.see_services }}{{ icon('arrow') }}</a>{% endif %}
+    </div></div></div>
+    {% endfor %}
+  </div>
+</section>
+{% else %}
+<section class="hero{% if s.hero %} pic{% endif %}">
+  <div class="wrap">
+{{ words() }}    {% if not behind and s.hero_kind not in ('type', 'glow') %}
+    {% if s.hero %}
+    <div class="hero-media unveil"{% if s.hero_kind == 'collage' %} data-p="view"{% endif %}>{{ picture(s.hero) }}{% if s.hero_kind in ('duo', 'collage') and s.hero2 %}{{ picture(s.hero2) }}{% endif %}{% if s.hero_kind == 'collage' and s.hero3 %}{{ picture(s.hero3) }}{% endif %}
+      {% if s.hero_kind == 'arch' and s.hours %}<div class="hero-note"><b>{{ s.labels.hours }}</b>{{ s.hours[0] }}</div>{% endif %}
+    </div>
+    {% elif s.hero_kind == 'arch' %}<div class="hero-media"><div class="hero-art" aria-hidden="true">{{ s.monogram }}</div></div>
+    {% elif s.hero_kind == 'offset' and s.services %}<ul class="hero-art">{% for x in s.services[:4] %}<li>{{ x.heading }}{{ icon('arrow') }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% if behind %}
+  {% if s.hero and s.hero_kind == 'slides' %}<div class="hero-media" data-turns="5.2">{% for ph in s.hero_turns %}<div{% if loop.first %} class="on"{% endif %}>{{ picture(ph) }}</div>{% endfor %}</div>
+  {% elif s.hero %}<div class="hero-media unveil">{{ picture(s.hero) }}</div>
+  {% elif s.hero_kind == 'diagonal' %}<div class="hero-art" aria-hidden="true"></div>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}
+
+{% macro close(s) %}
+<section class="sec close">
+  <div class="wrap">
+    <div data-rv="up">
+      <h2>{{ s.t.cta_title or s.labels.contact_title }}</h2>
+      {% if s.t.cta_text %}<p class="lead">{{ s.t.cta_text }}</p>{% endif %}
+      {% if s.phone %}<a class="big-phone num" href="tel:{{ s.tel }}">{{ s.phone }}</a>{% endif %}
+      <div class="cta-row"><a class="btn" href="{{ s.contact_file }}" data-magnet>{{ s.labels.write_us }}{{ icon('arrow') }}</a></div>
+    </div>
+    <ul class="details" data-rv-each>
+      {% if s.email %}<li>{{ icon('mail') }}<span><b>{{ s.labels.email }}</b><a href="mailto:{{ s.email }}">{{ s.email }}</a></span></li>{% endif %}
+      {% if s.address %}<li>{{ icon('pin') }}<span><b>{{ s.labels.address }}</b>{{ s.address }}<br><a class="maplink" href="https://www.google.com/maps/search/?api=1&amp;query={{ s.map_query | urlencode }}" rel="noopener" target="_blank">{{ s.labels.directions }}</a></span></li>
+      {% elif s.map_query %}<li>{{ icon('pin') }}<span><b>{{ s.labels.address }}</b><a class="maplink" style="margin-top:0" href="https://www.google.com/maps/search/?api=1&amp;query={{ s.map_query | urlencode }}" rel="noopener" target="_blank">{{ s.labels.on_map }}</a></span></li>{% endif %}
+      {% if s.hours %}<li>{{ icon('clock') }}<span><b>{{ s.labels.hours }}</b>{% for h in s.hours %}{{ h }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></li>{% endif %}
+    </ul>
+  </div>
+</section>
+{% endmacro %}
+
+{% macro footer(s) %}
+<footer class="foot">
+  <div class="wrap">
+    {% if s.k.foot_word %}<div class="foot-word" aria-hidden="true">{{ s.name }}</div>{% endif %}
+    <div><b>{{ s.name }}</b>{% if s.blurb %}<p>{{ s.blurb }}</p>{% endif %}</div>
+    <ul><li><a href="index.html">{{ s.labels.home }}</a></li>{% for n in s.all_pages %}<li><a href="{{ n.file }}">{{ n.label }}</a></li>{% endfor %}</ul>
+    <ul>
+      {% if s.phone %}<li><a class="num" href="tel:{{ s.tel }}">{{ s.phone }}</a></li>{% endif %}
+      {% if s.email %}<li><a href="mailto:{{ s.email }}">{{ s.email }}</a></li>{% endif %}
+      {% if s.address %}<li>{{ s.address }}</li>{% endif %}
+    </ul>
+    <p class="legal">© {{ s.year }} {{ s.name }}{% if s.credits %} · {{ s.labels.stock }} {% for c in s.credits %}{% if c.by_url %}<a href="{{ c.by_url }}" rel="noopener">{{ c.by or c.provider }}</a>{% else %}{{ c.by or c.provider }}{% endif %}{% if c.by and c.provider and c.by | lower != c.provider | lower %} ({{ c.provider }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if s.made %} · {{ s.labels.made }}{% endif %}</p>
+  </div>
+</footer>
+{% endmacro %}

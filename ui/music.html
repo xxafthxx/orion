@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Music Studio · ORION</title>
+  <link rel="stylesheet" href="/css/music.css">
+  <script defer src="/js/music-workbench.js"></script>
+  <script defer src="/js/music.js"></script>
+  <script defer src="/js/music-voices.js"></script>
+  <script defer src="/js/music-library.js"></script>
+</head>
+<body class="studio">
+  <aside class="rail">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">GS</span>
+      <div><strong>your music channel</strong><small>Music Studio</small></div>
+    </div>
+    <nav aria-label="Studio sections">
+      <a href="#casting" data-icon="◉">Voices</a>
+      <a href="#scenes" data-icon="❝">Scenes</a>
+      <a href="#automatic" data-icon="▶">Playlists</a>
+      <a href="#library" data-icon="≡">Tracks</a>
+      <a href="#composition" data-icon="♪">Compose</a>
+      <a href="#release" data-icon="✎">Edit &amp; export</a>
+      <a href="#research" data-icon="⌕">Research</a>
+      <a href="#trash" data-icon="⌫">Trash <span id="trash-count" class="count" hidden></span></a>
+    </nav>
+    <div class="rail-foot">
+      <div id="service" class="engine">Checking ACE-Step…</div>
+      <a href="/">← Back to ORION</a>
+    </div>
+  </aside>
+
+  <main>
+    <p id="message" role="status"></p>
+
+    <section id="casting" class="panel">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Casting</p>
+          <h1>Voices</h1>
+          <p class="lede">Every character on the channel is an original voice designed here. Listen, try your own
+            line, and choose who joins the cast. Playlists only use voices in the cast.</p>
+        </div>
+        <div class="head-actions">
+          <div id="voice-stats" class="stats"></div>
+          <button id="open-designer" class="primary" type="button">＋ Design voices</button>
+        </div>
+      </header>
+
+      <div id="designer" class="designer" hidden>
+        <div class="designer-head">
+          <h2>Design new voices</h2>
+          <button type="button" class="ghost" id="close-designer" aria-label="Close designer">✕</button>
+        </div>
+        <p class="hint">Pick a character, or write your own. ORION designs several different people from the
+          description so you can compare them side by side. About a minute and a half per voice.</p>
+        <div id="preset-grid" class="preset-grid" role="listbox" aria-label="Character presets"></div>
+        <form id="design-form" class="design-form">
+          <label>Character name<input name="character" maxlength="40" required placeholder="The Lady"></label>
+          <label class="wide">What the voice sounds like
+            <textarea name="voice" rows="3" maxlength="600" required
+              placeholder="Age, gender, pitch, texture, accent, pace. e.g. A woman in her late thirties with a low, velvety alto…"></textarea></label>
+          <label class="wide">How the character acts <span class="optional">optional</span>
+            <input name="direction" maxlength="400" placeholder="Composed, close and unsentimental."></label>
+          <fieldset class="variants">
+            <legend>Variations to compare</legend>
+            <label><input type="radio" name="variants" value="1">1</label>
+            <label><input type="radio" name="variants" value="2">2</label>
+            <label><input type="radio" name="variants" value="3" checked>3</label>
+            <label><input type="radio" name="variants" value="4">4</label>
+          </fieldset>
+          <button class="primary" type="submit">Design voices</button>
+        </form>
+      </div>
+
+      <div id="voice-jobs" class="jobs" aria-live="polite"></div>
+
+      <div class="toolbar">
+        <div class="chips" id="voice-filter" role="tablist" aria-label="Show voices">
+          <button type="button" data-filter="all" class="on">All</button>
+          <button type="button" data-filter="approved">In the cast</button>
+          <button type="button" data-filter="pending">Candidates</button>
+          <button type="button" data-filter="rejected">Dropped</button>
+        </div>
+        <label class="inline">Line for every preview
+          <select id="voice-processing">
+            <option value="film">Old film</option><option value="cinematic">Cinematic</option>
+            <option value="natural">Natural</option>
+            <option value="vintage">Vintage radio</option>
+          </select></label>
+      </div>
+
+      <div id="voice-gallery" class="gallery"></div>
+
+      <details class="import">
+        <summary>Import a voice from a recording you have permission to use</summary>
+        <form id="casting-create">
+          <label>Character<select name="character">
+            <option>The Gentleman</option><option>The Lady</option><option>The Host</option>
+            <option>The Detective</option><option>The Chairman</option><option>The Stranger</option>
+            <option>The Old Friend</option><option>The Dame</option><option>The Tough Guy</option>
+            <option>The Bartender</option>
+          </select></label>
+          <label>Engine<select name="backend">
+            <option value="qwen_reference">Qwen3-TTS Reference</option>
+            <option value="chatterbox">Chatterbox</option><option value="chatterbox_turbo">Chatterbox Turbo</option>
+          </select></label>
+          <label hidden>Studio stock voice<select name="stock">
+            <option value="bm_lewis">Lewis</option>
+          </select></label>
+          <label class="wide">Acting direction<textarea name="direction" required maxlength="1000" rows="2"></textarea></label>
+          <fieldset id="reference-fields" class="wide" hidden>
+            <legend>Authorized voice reference</legend>
+            <label>WAV recording (1–30 seconds)<input name="reference" type="file" accept=".wav,audio/wav"></label>
+            <label>Exact reference transcript<textarea name="transcript" rows="2"></textarea></label>
+            <label>Permission record<input name="authorization" maxlength="250"></label>
+            <label class="check"><input name="attested" type="checkbox">I have permission to use this recording for voice synthesis.</label>
+          </fieldset>
+          <button>Import voice</button><output id="casting-status" role="status"></output>
+        </form>
+      </details>
+      <div id="studio-casting" hidden></div>
+    </section>
+
+    <section id="scenes" class="panel" hidden>
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Story</p>
+          <h1>Scenes</h1>
+          <p class="lede">Every playlist opens like an old picture: a few seconds of a character in a place you can
+            hear, then the music takes over. Each scene is recorded three ways; pick the take you like and new
+            playlists act the same way.</p>
+        </div>
+        <div id="scene-acting" class="stats"></div>
+      </header>
+      <form id="scene-form" class="card scene-form">
+        <label class="wide">What happens <span class="optional">or just the mood; ORION fills in the rest</span>
+          <textarea name="brief" rows="2" maxlength="1500" required
+            placeholder="He's alone at the bar after she's gone. Last call."></textarea></label>
+        <label>Form<select name="form">
+          <option value="">ORION chooses</option>
+          <option value="thought">One voice, a thought</option>
+          <option value="exchange">Quick exchange</option>
+          <option value="quote">A line from an old book</option>
+        </select></label>
+        <label>Genre<select name="genre" id="scene-genre"></select></label>
+        <button class="primary" type="submit">Write and record</button>
+      </form>
+      <div id="scene-jobs" class="jobs" aria-live="polite"></div>
+      <div id="scene-list" class="scene-list"></div>
+    </section>
+
+    <section id="composition" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">Music</p><h1>Compose</h1>
+        <p class="lede">Queue one original instrumental, or a whole album with a distinct arrangement per track.</p></div></header>
+      <div class="cards-2">
+        <div class="card">
+          <h2>One track</h2>
+          <form id="create">
+            <label>Track title<input name="title" maxlength="120" required></label>
+            <label>Duration (seconds)<input name="seconds" type="number" min="10" max="360" value="240" required></label>
+            <label class="wide">Music caption<textarea name="caption" rows="4" maxlength="2000" required
+              placeholder="Smoky tenor sax, upright bass, brushed drums, slow minor-key swing…"></textarea></label>
+            <button class="primary">Queue track</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>An album</h2>
+          <form id="create-album">
+            <label>Album title<input name="title" maxlength="120" required></label>
+            <label>Album length (minutes)<input name="minutes" type="number" min="1" max="180" value="30" required></label>
+            <label class="wide">Track captions, one distinct arrangement per line<textarea name="captions" rows="6" required></textarea></label>
+            <label class="check wide"><input name="auto_package" type="checkbox">Automatically render a local review package</label>
+            <button class="primary">Queue album</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section id="library" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">Music</p><h1>Tracks</h1>
+        <p class="lede">Every track ACE-Step has made. Click a waveform to jump anywhere in it.</p></div>
+        <div id="track-stats" class="stats"></div></header>
+      <div class="toolbar">
+        <div class="chips" id="track-filter" role="tablist" aria-label="Show tracks">
+          <button type="button" data-filter="all" class="on">All</button>
+          <button type="button" data-filter="ready">Ready</button>
+          <button type="button" data-filter="busy">Being made</button>
+          <button type="button" data-filter="problem">Failed or cancelled</button>
+        </div>
+        <label class="inline">Find<input id="track-search" type="search" placeholder="Title, caption or playlist"></label>
+      </div>
+      <div id="track-grid" class="track-grid"></div>
+    </section>
+
+    <section id="release" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">Release</p><h1>Edit &amp; export</h1>
+        <p class="lede">Dialogue, artwork, rain and the final render for one album.</p></div>
+        <label class="inline">Release<select id="release-select"></select></label></header>
+      <div id="packages"></div>
+    </section>
+
+    <section id="automatic" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">The channel</p><h1>Playlists</h1>
+        <p class="lede">Everything ORION has made for the channel: watch the videos, listen to every track, follow a
+          playlist through its stages, stop or resume it, or delete it.</p></div>
+        <div id="playlist-stats" class="stats"></div></header>
+      <div class="toolbar">
+        <div class="chips" id="playlist-filter" role="tablist" aria-label="Show playlists">
+          <button type="button" data-filter="all" class="on">All</button>
+          <button type="button" data-filter="ready">Ready to watch</button>
+          <button type="button" data-filter="busy">In production</button>
+          <button type="button" data-filter="stopped">Stopped</button>
+        </div>
+      </div>
+      <div id="playlist-grid" class="playlist-grid"></div>
+    </section>
+
+    <section id="trash" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">Library</p><h1>Trash</h1>
+        <p class="lede">Deleted things wait here. Restore puts them back exactly where they were; Delete forever
+          removes the files from disk.</p></div>
+        <div class="head-actions"><div id="trash-stats" class="stats"></div>
+          <button id="empty-trash" type="button" class="ghost danger">Empty trash</button></div></header>
+      <div id="trash-list" class="trash-list"></div>
+    </section>
+
+    <section id="research" class="panel" hidden>
+      <header class="page-head"><div><p class="eyebrow">Channel</p><h1>Research</h1></div></header>
+      <div class="cards-2">
+        <div class="card">
+          <h2>YouTube research</h2>
+          <form id="youtube-research">
+            <label>Music search<input name="query" maxlength="150" required placeholder="Cinematic noir jazz"></label>
+            <label>Market<input name="region" maxlength="2" value="US" required></label>
+            <button class="primary">Compare public videos</button>
+          </form>
+          <div id="youtube-results"></div>
+        </div>
+        <div class="card">
+          <h2>Channel analytics</h2>
+          <form id="youtube-analytics">
+            <label>Reporting period<input name="period" maxlength="100" required placeholder="Nov 1–30, 2026"></label>
+            <label>YouTube Studio content CSV<input name="file" type="file" accept=".csv,text/csv" required></label>
+            <button class="primary">Import analytics</button>
+          </form>
+          <div id="analytics-results" role="status"></div>
+        </div>
+        <div class="card wide">
+          <h2>Dialogue research</h2>
+          <form id="dialogue-search">
+            <label class="wide">Library of Congress catalogue search<input name="query" maxlength="150" required></label>
+            <button class="primary">Find candidates</button>
+          </form>
+          <div id="dialogue-candidates"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

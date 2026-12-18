@@ -1,0 +1,321 @@
+# ORION settings. Secrets (Brave API key, FTP login) live in .env, not here. The settings most often changed
+# can be edited in the HUD (Settings), which writes this file and keeps these comments.
+
+mobile:
+  hostname: ""   # optional: the full Tailscale HTTPS name of this PC, e.g. "my-pc.your-tailnet.ts.net"; empty = phone access off
+
+workspace:
+  root: ~/Desktop/local_development   # the only folder the local model may write files in
+
+projects:
+  root: projects    # local client/project workspaces; existing files are never overwritten
+
+owner:
+  name: User                 # your first name, as ORION should say it
+  address: sir               # how ORION addresses you
+
+llm:
+  host: http://localhost:11434
+  # gemma4:12b fits fully on the RTX 3060 and supports tool calling.
+  # The marketing agent uses gemma4:26b for writing; Ollama swaps models when needed.
+  model: gemma4:12b
+  temperature: 0.4
+  # The model's window in tokens. ORION's instructions and tool list alone take about 15,000 of it on every turn,
+  # so 16384 left almost nothing for the conversation. Measured 29 Nov 2026 on the RTX 3060: at 24576 gemma4:12b is
+  # still wholly on the graphics card (about 0.7 GB more than at 16384; 20480 saves nothing) and no slower. The
+  # self-test fails when less than a fifth of the window is left for conversation.
+  num_ctx: 24576
+  keep_alive: 30m
+  timeout_s: 120              # bounds silent local inference; cancels only the owned request
+
+execution:
+  max_turn_s: 120             # stop adding steps after this budget; existing calls retain their own timeouts
+  complex_planning: true      # short action/verification checklist for requests with multiple steps
+
+server:
+  host: 127.0.0.1            # localhost only
+  port: 8790
+
+voice:
+  stt:
+    model: small             # faster-whisper model: base, small, medium (bigger = fewer mishearings, slower)
+    device: cpu              # cpu keeps the GPU free for the LLM
+    compute_type: int8
+    language: en
+  tts:
+    voice: bm_george         # Kokoro voice (British male). Others: bm_lewis, am_michael, af_heart, bf_emma
+    speed: 1.08
+  wake_word: orion
+  # Hands-free waits for the personal wake-word model (train it with VOICE in the HUD). false = the old way:
+  # transcribe every phrase and look for "Orion" in the text (slower, hears more background).
+  wake_model: true
+  # When ORION decides you have finished speaking (not used for push to talk, which ends when you let go).
+  end_of_turn:
+    pause_ms: 1300             # a pause this long ends a request that sounds finished
+    unfinished_pause_ms: 3200  # ...and this long when it ends mid-thought ("open the ...", "and um")
+  # Talking back: after ORION speaks you can answer without the wake word. (All of voice: is also in the HUD under
+  # Settings, which checks a value before it writes it here.)
+  follow_up:
+    after_answer_s: 15         # keep listening this long after ORION answers something you said
+    after_question_s: 30       # ...and this long after ORION asks you something
+    barge_in: true             # your voice (taught under VOICE) interrupts ORION mid-sentence; false = only "Orion" does
+
+marketing:
+  # The marketing engine runs inside ORION (orion/marketing). This folder still holds its data, brand profiles,
+  # config.yaml and .env (tokens); nothing there is started as a separate app any more.
+  path: data/marketing
+  announce_posts: true      # one spoken sentence when a post goes live or fails
+  # Posting reminders (spoken + shown in the feed).
+  reminders:
+    check_every_minutes: 20
+    warn_if_nothing_scheduled_hours: 36
+    heads_up_minutes_before_post: 15
+
+# Claude Code: ORION can hand coding tasks to it ("ask Claude to ...").
+claude:
+  # Which Claude model ORION's Claude Code runs: opus (strongest, uses the plan fastest), sonnet, haiku (lightest),
+  # or a full id such as claude-fable-5-2. Leave unset to use Claude Code's own default. Saying "switch Claude to
+  # Opus" to ORION overrides this until you say "default".
+  # model: opus
+  # acceptEdits = Claude may read and edit files in the project, but not run shell commands.
+  # Other values: default (read-only in practice, edits are refused), plan (plans only).
+  permission_mode: acceptEdits
+  # For "develop yourself" (ORION changing ORION). Claude must run commands to test its work, so this is looser:
+  #   auto              = runs commands without asking; Claude Code's safety check blocks risky ones (default)
+  #   bypassPermissions = no checks at all
+  #   acceptEdits       = edits only; Claude cannot test, so self-development will mostly fail its self-test
+  develop_permission_mode: auto
+  # Client website builds ("have Claude build the website for lead 3") use three design skills kept in data/skills.
+  # Two of them ship their own scripts (a checker that opens the page in a browser, helpers that pick layouts; one
+  # downloads a small program the first time). false = Claude follows the skills' written rules and runs none of
+  # their scripts. true = Claude may run commands in the website's project folder, which lets the skills check
+  # their own work; Claude Code's safety check still blocks risky commands.
+  website_commands: false
+  # After the build ORION photographs every page and Claude reviews its own work from the pictures (it cannot open
+  # a browser itself). One extra pass, a few more minutes of plan usage, and it is what catches overlapping text.
+  website_review: true
+  # A 3D build ("build a 3D website for lead 3") is written without being seen, so it gets this many looks at its
+  # own pictures (0 to 3). Each is a few more minutes of plan usage.
+  website_3d_reviews: 2
+  projects:
+    orion: .
+    # Development environment for NEW projects (separate from ORION's own code). Every engineer, the local model
+    # included, may create and edit files here and in all its subfolders. Each new project gets its own subfolder.
+    local development: ~/Desktop/local_development
+
+# Who codes. A provider/model you name is binding. When you name nobody, ORION chooses (orion/router.py): it sizes
+# the job, looks at each engineer's record and at how much of each plan is left, and builds a hand-over order.
+# The lists below are only the tie-break order between engineers of similar strength.
+#   claude = Claude Code,  codex = Codex CLI (your ChatGPT sign-in),
+#   local = native Ollama coding worker; ORION manages npm installs, builds and browser checks.
+engineers:
+  develop: [claude, codex, local]     # ORION changing its own code
+  task: [claude, codex, local]        # coding tasks in your other projects
+  consult: [codex, claude]            # hard questions and long writing (answers only)
+  reserve_percent: 10               # never let a job take a plan below this much remaining (doubled for low
+                                    # priority, ignored for high priority)
+  local_first_confidence: 0.5       # the local model goes first when its chance to finish is at least this
+  cloud_plans_for_local: true       # a cloud model writes the plan (cheap) when the local model does the edits
+  review_local_changes: true        # when ORION picked the local model for its own code, a cloud model reads the
+                                    # finished change (read-only, cheap) and can reject it before it is applied
+  clean_old_copies: true            # remove old isolated copies of ORION from the Windows temp folder
+  copy_min_age_hours: 6             # ... once they are this old and no job needs them
+  keep_failed_copies_days: 7        # a failed or cancelled job's copy stays this long for 'recover task'
+  hud_checks: true                 # a change under ui/ must pass the headless-browser HUD checks before it lands
+  # Coding-only defaults validated on the isolated React/Vite benchmark; chat model is unchanged.
+  worker_timeout_minutes: 90        # one Claude Code / Codex run inside a job; never more than the job has left
+  job_timeout_minutes: 120         # cumulative active coding time over all engineers; pauses excluded
+  local_backend: native              # opencode remains available as an explicit alternative
+  local_model: qwen3.5:9b
+  local_timeout_minutes: 20         # the local model on your other projects
+  local_develop_minutes: 60         # the local model on ORION itself (checks run after every step)
+  local_unit_actions: 40            # file actions the local model gets per work step
+  local_max_units: 10               # work steps per plan on ORION itself
+  local_unit_checks: true           # quick self-test after every step; a step that breaks it is undone
+  local_num_ctx: 32768              # context window for local coding only. Measured 24 Nov 2026 on the RTX 3060:
+                                    # qwen3.5:9b at 32k sits fully in VRAM (6.6 GB) at the same speed as 16k
+  # ORION warns once per limit window when Claude Code or Codex has used this share of a usage limit.
+  warn_percent: 80
+
+codex:
+  # model: gpt-6-astra                # leave unset to use the model chosen in the Codex app
+  # Extra arguments for self-development. Default keeps Codex inside its sandbox with automatic review.
+  # develop_args: ["--approve-for-me", "--add-dir", "C:/path/to/Python311"]
+
+# Things you can ask ORION to open by name.
+shortcuts:
+  facebook: https://www.facebook.com/
+  business suite: https://business.facebook.com/latest/home
+  reels: https://business.facebook.com/latest/reels_composer
+  stripe: https://dashboard.stripe.com/
+  youtube: https://www.youtube.com/
+  gmail: https://mail.google.com/
+
+leads:
+  # Sites that are directories or social networks, never a business's own website.
+  skip_domains: [facebook.com, instagram.com, linkedin.com, twitter.com, x.com, youtube.com, tiktok.com,
+    yelp.com, tripadvisor.com, yell.com, yellowpages.com, google.com, wikipedia.org, amazon.com, reddit.com,
+    pinterest.com, trustpilot.com, checkatrade.com, bark.com, thumbtack.com, angi.com, houzz.com, booking.com,
+    foursquare.com, mapquest.com, bbb.org, glassdoor.com, indeed.com, crunchbase.com, apple.com, medium.com,
+    quora.com, clutch.co, nextdoor.com, trustatrader.com, mybuilder.com, ratedpeople.com, zocdoc.com, opentable.com,
+    nhs.uk, bupa.co.uk, mydentist.co.uk, specsavers.co.uk, boots.com, wixsite.com, business.site, linktr.ee]
+  max_sites_per_run: 8
+  # Where "find me clients" looks when you name no place. Empty = the place most of your saved leads are in.
+  default_location: ""
+  # Client campaigns ("run a client campaign for plumbers in Leeds"): a site gets a redesign and a draft email only
+  # when its opportunity score is at least this (0 to 100; a well-kept modern site scores under 20).
+  min_opportunity: 35
+  # Who the redesign previews, reports and draft emails are from. Shown to the businesses you contact, so keep it
+  # true: UK and EU rules require a marketing email to say who sent it. Add phone / address if you want them shown.
+  business:
+    name: Your Name
+    role: Web design and development
+    email: you@example.com
+    website: example.com
+  # The local model that tightens the copy on a redesign. Unset = the chat model (already loaded, about 30 s).
+  # writer_model: gemma4:26b
+  # "Upload the preview for lead 3": copies a redesign to your own website and returns a private link for the email.
+  # Set-up, once: in cPanel create an FTP account whose folder is public_html/preview (so this login can touch
+  # nothing else on the site), then add two lines to .env:  PREVIEW_FTP_USER=...  PREVIEW_FTP_PASSWORD=...
+  preview:
+    host: ftp.example.com             # the FTP server
+    # The connection is encrypted and the certificate checked. If your host's FTP certificate is issued for the
+    # host's own name rather than your domain, put that name here (cPanel shows it); empty = check against host.
+    tls_name: ""
+    remote_dir: ""                    # folder below the FTP account's own; "" when the account already is the preview folder
+    base_url: https://example.com/preview
+  redesign:
+    # theme: studio            # force one look for every site (any of the nine names below)
+    # Nine looks: foreman, depot, bold (trades and industry), atelier, nordic (care, beauty), studio, ledger, gazette
+    # (the professions), terra (food and hospitality). ORION picks by trade and business; "redesign lead 3 in
+    # another look" moves to the next one. `theme` above forces one look for every site.
+    # When a site has no photograph to lead with, free placeholder photographs matched to the business are used:
+    # Unsplash or Pexels if you put a key in Settings, otherwise public-domain photographs (Openverse, no key).
+    stock_photos: true
+    # Text sections with no picture of their own are given one: a free photograph (Unsplash, Pexels, Openverse), or,
+    # where none fits, a picture made on this PC with FLUX (about a minute each). Per site; 0 turns either off.
+    section_pictures: 10
+    generated_pictures: 3
+    max_pages: 8               # how many pages of their site are read and rebuilt, besides the home page
+    max_photos: 24             # how many of their photos are saved for the new site
+    # Bulgarian sites are set in ordinary Cyrillic. true = the typeface's special Bulgarian letter shapes instead.
+    bulgarian_letterforms: false
+    # Outside English the local model writes only short phrases (headline, titles); every sentence stays the
+    # business's own, because its Bulgarian sentences came out with Russian words. true = let it write sentences too.
+    model_sentences: false
+
+obsidian:
+  enabled: true
+  vault: ""                 # your Obsidian vault folder; empty = data/vault (open that folder in Obsidian)
+
+# 3D models made on this PC for websites (make_3d_model, "redesign lead 3 in 3D"): FLUX draws the object, the local
+# TripoSG turns the picture into a mesh, Blender cleans it and photographs it. Leave blender empty to find the newest
+# one in Program Files.
+models:
+  gen3d: ""                  # folder of a local TripoSG install
+  blender: ""
+
+# Local image generation. Existing portable install; no automatic model downloads.
+comfyui:
+  root: C:/ComfyUI_windows_portable   # your ComfyUI portable folder
+  auto_start: true
+  # The image server holds about 12 GB of memory while it waits. ORION shuts down the one it started this many
+  # minutes after the last picture (0 = leave it running); the next picture starts it again in about half a minute.
+  stop_after_idle_minutes: 5
+  model: flux-2-klein-base-4b.safetensors
+  encoder: qwen_3_4b.safetensors
+  vae: flux2-vae.safetensors
+  timeout_minutes: 20
+
+# ORION Enterprise (enterprise/): the business research engine. ORION keeps its night shift running, reads out
+# what it finds, serves its dashboard at /enterprise and answers "how are the businesses doing". ORION cannot
+# approve anything there: grants are yours, on the dashboard. The engine's own settings are in enterprise/config.yaml.
+enterprise:
+  enabled: true
+  night_shift: true          # keep the measuring process running whenever ORION is (stops when ORION stops)
+  announce: true             # one spoken sentence for a finding that matters, never over a conversation
+  speak_hours: [8, 22]       # ...and only between these hours; what is found at night is said in the morning
+  # At night ORION may, by itself, have a cloud engineer (Codex first, then Claude) write the research on the next idea
+  # or challenge one. It uses your subscriptions through the usual router, never a paid API. Said in the morning.
+  night_research:
+    enabled: true
+    per_night: 2             # cloud calls a night at most (set by the owner's go-ahead of 29 Nov 2026)
+    hours: [1, 7]
+  # When the engine cannot do something (research names a measurement it has no code for, or one of its jobs keeps
+  # failing) it writes the gap down, and ORION has Claude or Codex build it through ORION's own self-development:
+  # an isolated copy, the whole self-test, undone if a test fails, a restart if it passes. Never for anything that
+  # touches money, trading, sending, posting, accounts, approvals, caps or the safeguards: those wait for you.
+  self_update:
+    enabled: true
+    per_night: 1             # abilities built a night at most (the owner's instruction of 29 Nov 2026)
+    hours: [1, 7]            # a successful build restarts ORION, and ORION says so
+
+# Goals: "make the channel and do everything". An engineer plans from ORION's real tools, ORION does the steps, has
+# missing tools built (each build restarts ORION, and the goal carries on by itself) and keeps a note in the vault
+# (ORION/Goals). Files go to <workspace>/goals/<name>. Steps that are yours (accounts, money, publishing) are listed.
+goals:
+  max_builds: 2              # abilities one goal may have built without your word
+
+# make_video: a script becomes an edited video in data/videos/<title>/ (final.mp4 or short.mp4, thumbnail, chapters)
+video:
+  voice: bm_george           # Kokoro narrator voice (bm_lewis, am_michael, af_heart, bf_emma ...)
+  speed: 1.0
+  generate_pictures: true    # FLUX pictures through ComfyUI; false = typographic cards (fast, no GPU)
+  music_folder: ""           # a folder of your own royalty-free tracks; empty = no music (it is ducked under the voice)
+  channel: Your Channel   # the channel name on screen in studio videos
+  music_volume: 0.07         # music under ORION's voice in studio videos (0 to 1)
+
+
+music:
+  scene_engine: chatterbox        # scene acting: "" (locked clone, flat), chatterbox (clone + emotion), design (VoiceDesign per line); the Scenes page pick overrides
+  dialogue_engine: chatterbox     # acting of the lines between tracks, same choices
+  dialogue_default: dialogue      # a playlist's words when his request does not say: story, opening, dialogue or none.
+                                # dialogue is the the reference playlist form (the owner, 14 Dec 2026: the first playlist is the best):
+                                # a few two-line exchanges, one asks and one answers, said plainly over the music
+  exchange:                     # who speaks in the dialogue form
+    asker: first-voice        # Kokoro bm_lewis, the first voice of the reference playlist
+    answerer: your-voice-id      # any approved voice id from the voice library
+  scene_processing: film        # opening scenes: film (1940s soundtrack), cinematic, natural or vintage
+  dialogue_processing: cinematic   # playlist dialogue: cinematic (film), natural, or vintage (old radio)
+  unload_llm: true              # unload Ollama's models before ACE-Step starts when GPU or RAM is short
+  thinking: false               # ACE-Step's planning model writes each track's outline first. Off since 14 Dec 2026: it
+                                # filled every track with a hiss/noise wash up to 20 kHz and high ringing tones (the owner:
+                                # "screeching ... like haunted"); same caption and seed without it came out clean
+  # The next three and quantization are ACE-Step's own defaults, as the reference playlist (4 Dec 2026) was made;
+  # 7 Dec changed them for "quality" and nothing since sounded as good to the owner (14 Dec 2026).
+  shift: 1                      # turbo's step schedule; set at ACE-Step start by music_ace_boot.py
+  infer_method: ode             # ode or sde sampling
+  cot_caption: true             # as on 4 Dec; ACE-Step skips it when bpm, key and length are given (ORION gives them),
+                                # so the caption goes in as written (seen in its log, 14 Dec 2026)
+  inference_steps: 8            # diffusion steps; the turbo models clamp anything above 8 (14 Dec 2026: 8/14/20 gave identical audio)
+  lm_model: acestep-5Hz-lm-0.6B # planning model: 0.6B or 1.7B
+  quantization: int8_weight_only  # DiT weights: int8_weight_only (the reference playlist) or none (full bf16)
+  model: acestep-v15-turbo       # ACE-Step DiT: acestep-v15-turbo (2B, the reference playlist) or acestep-v15-xl-turbo (4B; on this
+                                # 12 GB card only with offload + int8). A change restarts ORION's idle ACE-Step by itself
+  planner: true                 # load ACE-Step's 5 Hz planning model; only thinking and caption rewording use it, and
+                                # with bpm/key/length given ORION's tracks do not (off frees GPU and RAM)
+  master: classic             # album master: classic (the 4 Dec sound: no tone moves, -16 LUFS) or bright
+                                # (13 Dec: each track pushed toward a brighter balance, a shelf, -14 LUFS)
+  master_lufs: -16              # loudness of the finished album
+  listen:                       # ORION listens to each channel track (local CLAP) and remakes off-style ones
+    enabled: true
+    remakes: 2                  # new attempts before the best one is kept
+    gate: {style: 0.6, style_worst: 0.3, quality: 0.5}   # no "dull" floor (treble_db): the owner's approved album
+                                # measures -46 to -55 dB at 8-16 kHz; a floor of -32 kept the noisy takes instead
+  casting:
+    qwen_design:
+      python: data/studio-voice-runtime/qwen/Scripts/python.exe
+      model: data/studio-voice-runtime/models/qwen-design
+      device: cuda:0
+    qwen_reference:
+      python: data/studio-voice-runtime/qwen/Scripts/python.exe
+      model: data/studio-voice-runtime/models/qwen-reference
+      device: cuda:0
+    chatterbox:
+      python: data/studio-voice-runtime/chatterbox/Scripts/python.exe
+      model: data/studio-voice-runtime/models/chatterbox
+      device: cuda:0
+    chatterbox_turbo:
+      python: data/studio-voice-runtime/chatterbox/Scripts/python.exe
+      model: data/studio-voice-runtime/models/chatterbox-turbo
+      device: cuda:0

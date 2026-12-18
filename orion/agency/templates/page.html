@@ -1,0 +1,17 @@
+{# An inner page: the business's own words and photographs, in reading order, set properly. The contact page adds
+   the details and the enquiry form. No text here comes from the language model. #}
+{% extends "_base.html" %}
+{% from "_macros.html" import icon, shots with context %}
+{% import "sections.html" as lib with context %}
+{% set here = pg.file %}
+{% block title %}{{ pg.title }} | {{ s.name }}{% endblock %}
+{% block description %}{{ pg.lead or s.t.subhead }}{% endblock %}
+{% block main %}
+{{ frame.phead(s, pg) }}
+
+{% if pg.kind == 'contact' %}{{ lib['contact_' ~ s.contact_design]({'id': 'reach'}) }}{% endif %}
+
+{# The page's own content, section by section, each in the design the look chose for it (sections.html). #}
+{% for b in pg.blocks %}{{ lib[b.type ~ '_' ~ b.design](b) }}{% endfor %}
+{% endblock %}
+{% block close %}{% if pg.kind != 'contact' %}{{ super() }}{% endif %}{% endblock %}

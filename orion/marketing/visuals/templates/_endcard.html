@@ -1,0 +1,15 @@
+{# Closing card shared by the reels. Expects variable `end_at` (seconds). #}
+<div class="end" style="animation-delay:{{ end_at }}s">
+  {% if logo %}<span class="emark">{{ logo | safe }}</span>{% endif %}
+  <div class="etitle">{{ spec.cta or 'Free design score in 2 minutes' }}</div>
+  <div class="esub">No sign-up. Then see your page redesigned.</div>
+  <div class="eurl">{{ footer }}</div>
+</div>
+<style>
+.end{position:absolute;inset:0;background:{% if theme.glow %}radial-gradient(ellipse 80% 45% at 50% 108%, rgba(255,90,31,.38), rgba(255,90,31,.08) 55%, transparent 75%), {% endif %}var(--inv-bg);color:var(--inv-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center;padding:80px;z-index:20;animation:endin .8s ease both}
+.emark{width:120px;height:120px}.emark svg{width:100%;height:100%}
+.etitle{font-family:var(--hfont);font-weight:{{ 800 if theme.heading == "sans" else 600 }};font-size:84px;line-height:1.08;letter-spacing:-.02em;max-width:880px}
+.esub{font-size:34px;color:rgba(255,255,255,.7);font-weight:600}
+.eurl{margin-top:20px;background:var(--accent);border-radius:999px;padding:22px 40px;font-size:36px;font-weight:800}
+@keyframes endin{from{opacity:0}to{opacity:1}}
+</style>

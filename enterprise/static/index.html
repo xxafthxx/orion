@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ORION Enterprise</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1b1d21; --mute:#676c75; --line:#e2e0d9; --accent:#1f5fd0; --good:#18794e;
+          --bad:#b42318; --warn:#9a6700; --sim:#6b4fbb; --chip:#eeece6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131417; --card:#1b1d22; --ink:#e9e8e4; --mute:#9aa0aa;
+          --line:#2c2f36; --accent:#7aa7ff; --good:#4cc38a; --bad:#ff7b72; --warn:#e3b341; --sim:#b39dff; --chip:#262930; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; gap:16px; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line);
+           position:sticky; top:0; background:var(--bg); z-index:5; }
+  header h1 { font-size:16px; margin:0; letter-spacing:.04em; }
+  header .grow { flex:1; }
+  main { max-width:1280px; margin:0 auto; padding:20px 24px 60px; display:grid; gap:18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); margin:0 0 10px; font-weight:600; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); }
+  .tile { border:1px solid var(--line); border-radius:8px; padding:12px; }
+  .tile b { display:block; font-size:22px; font-variant-numeric:tabular-nums; }
+  .tile small, .mute { color:var(--mute); }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:12px; color:var(--mute); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--line); }
+  td { padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:0; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:var(--chip); }
+  .chip { display:inline-block; padding:1px 8px; border-radius:99px; background:var(--chip); font-size:12px; white-space:nowrap; }
+  .good { color:var(--good); } .bad { color:var(--bad); } .warn { color:var(--warn); } .sim { color:var(--sim); }
+  button { font:inherit; padding:6px 12px; border-radius:6px; border:1px solid var(--line); background:var(--card);
+           color:var(--ink); cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.danger { border-color:var(--bad); color:var(--bad); }
+  input { font:inherit; padding:6px 8px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .banner { padding:10px 24px; background:var(--bad); color:#fff; font-weight:600; }
+  .two { display:grid; gap:18px; grid-template-columns:1fr 1fr; } @media (max-width:900px) { .two { grid-template-columns:1fr; } }
+  dialog { border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); width:min(920px, 94vw);
+           max-height:88vh; padding:20px 22px; } dialog::backdrop { background:rgba(0,0,0,.45); }
+  dl { display:grid; grid-template-columns:190px 1fr; gap:6px 14px; margin:0; } dt { color:var(--mute); } dd { margin:0; white-space:pre-wrap; }
+  .bar { height:6px; background:var(--chip); border-radius:3px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); }
+  ul { margin:0; padding-left:18px; } li { margin:3px 0; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<header>
+  <h1>ORION ENTERPRISE</h1><span class="chip" id="mode">read-only · simulation-only</span>
+  <span class="grow"></span><span class="mute" id="now"></span>
+  <button class="danger" id="stopbtn">Stop everything</button>
+</header>
+<main>
+  <section><h2>Needs you</h2><div id="approvals"></div></section>
+  <section><h2>Recommended next actions</h2><ul id="next"></ul></section>
+  <section><h2>Night shift <span id="shift"></span></h2><table id="jobs"></table><ul id="events" style="margin-top:10px"></ul></section>
+  <section><h2>What ORION proposes (answer by voice: "yes to 1", "no to 2")</h2><table id="props"></table>
+    <h2 style="margin-top:14px">Ideas being carried through after your yes</h2><table id="pursuits"></table></section>
+  <section><h2>Abilities ORION is missing, and what became of each</h2><table id="abilities"></table></section>
+  <section><h2>Departments</h2><div class="grid" id="depts"></div></section>
+  <section><h2>Money: actual and simulated are never added together</h2><div class="grid" id="money"></div></section>
+  <section><h2>Opportunities, ranked (score discounted by how good the evidence is)</h2>
+    <table id="opps"></table></section>
+  <section><h2>Experiments</h2><table id="exps"></table></section>
+  <div class="two">
+    <section><h2>Failed work and lessons</h2><ul id="lessons"></ul></section>
+    <section><h2>Agent tasks</h2><table id="tasks"></table></section>
+  </div>
+  <div class="two">
+    <section><h2>Audit trail <span id="chain"></span></h2><table id="audit"></table></section>
+    <section><h2>Outbound requests today and budget</h2><table id="net"></table><p class="mute" id="budget"></p></section>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur = n => (n ?? 0).toLocaleString("en-GB", {style:"currency", currency:"EUR"});
+let S = null;
+// Served at "/" by its own server and at "/enterprise/" by ORION: requests are made relative to wherever it is.
+const B = location.pathname.endsWith("/") ? "" : location.pathname.split("/").pop() + "/";
+async function post(url, body) {
+  const r = await fetch(B + url, {method:"POST", headers:{"Content-Type":"application/json", "X-Enterprise":"owner"}, body:JSON.stringify(body)});
+  if (!r.ok) alert((await r.json()).detail || "Refused");
+  load();
+}
+function pass() { return S.passphrase ? (prompt("Owner passphrase") ?? "") : ""; }
+async function load() {
+  S = await (await fetch(B + "api/state")).json();
+  $("now").textContent = "as of " + S.now.replace("T", " ").replace("Z", " UTC");
+  $("banner").innerHTML = S.stopped ? '<div class="banner">STOPPED: nothing fetches, advances or records. <button id="resume">Resume</button></div>' : "";
+  if (S.stopped) $("resume").onclick = () => post("api/resume", {passphrase: pass()});
+  $("approvals").innerHTML = S.approvals_waiting.length ? "<table>" + S.approvals_waiting.map(a =>
+    `<tr><td>#${a.id}</td><td><span class="chip">${esc(a.kind)}</span></td><td>${esc(a.summary)}<br><small class="mute">asked by ${esc(a.requested_by)}, ${esc(a.requested_at)}</small></td>
+     <td class="n">${a.amount_eur ? eur(a.amount_eur) : "no money"}</td>
+     <td class="n"><button class="primary" data-a="${a.id}" data-g="1">Grant</button> <button data-a="${a.id}" data-g="0">Deny</button></td></tr>`).join("") + "</table>"
+    : '<span class="mute">Nothing is waiting for your approval.</span>';
+  document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => post("api/approvals/" + b.dataset.a,
+    {grant: b.dataset.g === "1", note: prompt("Note (optional)") ?? "", passphrase: pass()}));
+  $("next").innerHTML = S.next_actions.map(a => `<li><span class="chip">${a.who}</span> ${esc(a.what)}</li>`).join("") || "<li class='mute'>None.</li>";
+  const w = S.worker;
+  $("shift").innerHTML = w.alive ? `<span class="good">· working (process ${w.pid})</span>` : `<span class="bad">· not running. ORION starts it; or run: python -m enterprise work</span>`;
+  $("jobs").innerHTML = "<tr><th>Job</th><th>Every</th><th>Last run</th><th>Result</th></tr>" + Object.entries(w.every_minutes).map(([k, m]) => { const j = w.jobs[k] || {};
+    return `<tr><td>${k}</td><td>${m >= 60 ? (m / 60) + " h" : m + " min"}</td><td class="mute">${esc((j.at || "never").replace("T", " ").replace("Z", ""))}</td><td class="${j.status === "failed" ? "bad" : ""}">${esc(j.detail || "")}</td></tr>`; }).join("");
+  $("events").innerHTML = S.events.map(e => `<li><span class="chip ${e.level === "error" ? "bad" : e.level === "warn" ? "warn" : ""}">${esc(e.kind)}</span> ${esc(e.text)} <small class="mute">${esc(e.ts.slice(5, 16).replace("T", " "))}</small></li>`).join("") || "<li class='mute'>Nothing to report yet.</li>";
+  $("props").innerHTML = S.propositions.length ? S.propositions.map((p, i) => `<tr><td><b>${i + 1}</b></td><td>${esc(p.title)}<br><small class="mute">${esc(p.why)}</small></td><td class="mute">${esc(p.yes_starts)}</td></tr>`).join("")
+    : "<tr><td class='mute'>No open propositions. New ones are made each morning from the best ideas nobody is pursuing.</td></tr>";
+  const PS = {active: "working on it", waiting_owner: "needs you", ended: "ended"};
+  $("pursuits").innerHTML = S.pursuits.length ? "<tr><th>Idea</th><th>State</th><th class='n'>Expert calls</th><th>Last step</th><th>Where it stands</th></tr>" + S.pursuits.map(p =>
+    `<tr class="click" data-o="${p.opportunity_id}"><td>${esc(p.title)}</td><td><span class="chip ${p.state === "waiting_owner" ? "warn" : ""}">${PS[p.state]}</span></td><td class="n">${p.calls_used} of ${p.call_budget}</td><td>${esc(p.last_step)}</td><td class="mute">${esc(p.note)}</td></tr>`).join("")
+    : "<tr><td class='mute'>None yet.</td></tr>";
+  const AB = {queued: "to be built at night", needs_owner: "waits for you", building: "being built", built: "built", failed: "could not be built", declined: "declined"};
+  $("abilities").innerHTML = S.abilities.length ? "<tr><th>#</th><th>What is missing</th><th>Asked by</th><th>State</th><th>Note</th></tr>" + S.abilities.map(a =>
+    `<tr><td>${a.id}</td><td>${esc(a.what)}<br><small class="mute">${esc(a.why.slice(0, 200))}</small></td><td>${esc(a.wanted_by)}</td><td><span class="chip ${a.status === "needs_owner" ? "warn" : a.status === "failed" ? "bad" : a.status === "built" ? "good" : ""}">${AB[a.status] || a.status}</span></td><td class="mute">${esc(a.note.slice(0, 220))}</td></tr>`).join("")
+    : "<tr><td class='mute'>Nothing has been asked for yet. When research names a measurement there is no code for, or a job keeps failing, it appears here.</td></tr>";
+  $("depts").innerHTML = Object.entries(S.departments).map(([k, d]) =>
+    `<div class="tile"><small>ORION ${k.toUpperCase()}</small><b>${d.live}</b><small>live of ${d.opportunities} opportunities · ${d.experiments_running} experiment(s) running</small>
+     <div class="mute" style="margin-top:6px">${d.best ? "Best: " + esc(d.best) + " (" + d.best_ranked + ")" : "No discoveries yet"}</div></div>`).join("")
+    + S.proposed_departments.map(p => `<div class="tile"><small>PROPOSED DEPARTMENT</small><b>${esc(p.split(":")[1])}</b><small>suggested by research</small></div>`).join("");
+  const m = S.money, at = m.actual_total, st = m.simulated_total;
+  $("money").innerHTML =
+    `<div class="tile"><small>ACTUAL revenue</small><b>${eur(at.revenue)}</b><small>gross, money really received</small></div>
+     <div class="tile"><small>ACTUAL costs</small><b>${eur(at.cost_one_time + at.cost_recurring + at.infrastructure)}</b><small>one-time ${eur(at.cost_one_time)} · recurring ${eur(at.cost_recurring)} · infrastructure ${eur(at.infrastructure)}</small></div>
+     <div class="tile"><small>ACTUAL net profit / cash flow</small><b class="${at.net_profit < 0 ? "bad" : "good"}">${eur(at.net_profit)}</b><small>this month spent ${eur(m.month.spent_actual_eur)} of ${eur(m.month.ceiling_eur)}</small></div>
+     <div class="tile"><small class="sim">SIMULATED result (not earnings)</small><b class="sim">${eur(st.net_profit)}</b><small>from simulations only; never counted as income</small></div>`
+    + Object.entries(m.actual).map(([b, v]) => `<div class="tile"><small>${esc(b)} · actual</small><b>${eur(v.net_profit)}</b><small>revenue ${eur(v.revenue)}</small></div>`).join("");
+  $("opps").innerHTML = "<tr><th class='n'>Ranked</th><th>Opportunity</th><th>Department</th><th>Stage</th><th class='n'>Score</th><th>Evidence confidence</th><th>Latest finding or decision</th></tr>" +
+    S.opportunities.map(o => `<tr class="click" data-o="${o.id}"><td class="n"><b>${o.ranked}</b></td><td>${esc(o.title)}</td><td>${esc(o.department)}</td>
+      <td><span class="chip ${o.stage === "rejected" ? "bad" : ""}">${o.stage}</span>${(o.blockers || []).map(b => ` <span class="chip bad" title="${esc(b.note)}">blocked: ${esc(b.kind)}</span>`).join("")}</td><td class="n">${o.score}</td>
+      <td style="min-width:120px"><div class="bar"><i style="width:${o.confidence * 100}%"></i></div><small class="mute">${Math.round(o.confidence * 100)}%</small></td>
+      <td class="mute">${esc(((o.stage === "rejected" ? o.decision : (o.finding || o.decision)) || "").slice(0, 200))}</td></tr>`).join("");
+  document.querySelectorAll("[data-o]").forEach(r => r.onclick = () => show(r.dataset.o));
+  $("exps").innerHTML = "<tr><th>#</th><th>Experiment</th><th>Mode</th><th>Status</th><th class='n'>Budget</th><th>Outcome and conclusion</th></tr>" +
+    S.experiments.map(e => `<tr class="click" data-o="${e.opportunity_id}"><td>${e.id}</td><td>${esc(e.title)}<br><small class="mute">${esc(e.opportunity)}</small></td><td>${e.mode}</td>
+      <td><span class="chip">${e.status}</span></td><td class="n">${eur(e.budget_eur)}</td>
+      <td><b class="${e.outcome === "pass" ? "good" : e.outcome === "fail" ? "bad" : "warn"}">${e.outcome || ""}</b> ${esc((e.conclusion || "").slice(0, 260))}</td></tr>`).join("");
+  document.querySelectorAll("#exps [data-o]").forEach(r => r.onclick = () => show(r.dataset.o));
+  $("lessons").innerHTML = S.lessons.map(l => `<li><span class="chip">${esc(l.department)}</span> ${esc(l.text)}</li>`).join("") || "<li class='mute'>No failures recorded yet.</li>";
+  $("tasks").innerHTML = S.tasks.map(t => `<tr><td>${esc(t.department)}</td><td>${esc(t.name)}</td><td><span class="chip ${t.status === "failed" ? "bad" : ""}">${t.status}</span></td><td class="mute">${esc(t.started_at)}</td></tr>`).join("") || "<tr><td class='mute'>No runs yet.</td></tr>";
+  $("chain").innerHTML = S.audit.ok ? `<span class="good">· chain intact, ${S.audit.entries} entries, head ${S.audit.head.slice(0, 12)}</span>` : `<span class="bad">· CHAIN BROKEN at entry ${S.audit.broken_at}</span>`;
+  $("audit").innerHTML = S.audit.tail.map(a => `<tr><td class="mute">${esc(a.ts.slice(5, 16).replace("T", " "))}</td><td>${esc(a.actor)}</td><td class="${a.action.startsWith("refused") ? "bad" : ""}">${esc(a.action)}</td><td class="mute">${esc(a.subject)}</td></tr>`).join("");
+  $("net").innerHTML = S.network_today.map(n => `<tr><td>${esc(n.host)}</td><td class="n">${n.n}</td></tr>`).join("") || "<tr><td class='mute'>None counted today.</td></tr>";
+  $("budget").textContent = `Ceiling ${eur(S.budget.monthly_total_eur)} a month across everything. The engine holds no payment details and cannot pay, trade or transfer.`;
+}
+async function show(id) {
+  const o = await (await fetch(B + "api/opportunity/" + id)).json();
+  const sc = Object.entries(o.scores).map(([k, v]) => `<tr><td>${k}</td><td class="n"><b>${v.score}</b>${v.capped ? ` <span class="warn">(asked ${v.asked}, capped: no evidence)</span>` : ""}</td><td><span class="chip">${v.best_grade}</span></td><td class="mute">${esc(v.why)}</td></tr>`).join("");
+  $("dlg").innerHTML = `<form method="dialog" style="float:right"><button>Close</button></form>
+    <h2>${esc(o.department)} · ${o.stage}</h2><h3 style="margin:.2em 0 .6em">${esc(o.title)}</h3>
+    <p><b>Ranked ${o.ranked}</b> · score ${o.score} · evidence confidence ${Math.round(o.confidence * 100)}% ${o.decision ? "<br><span class='mute'>" + esc(o.decision) + "</span>" : ""}</p>
+    <h2>Research record</h2><dl>${Object.entries(o.fields).map(([k, label]) => `<dt title="${esc(label)}">${k.replaceAll("_", " ")}</dt><dd>${esc(o.record[k]) || "<span class='warn'>missing</span>"}</dd>`).join("")}</dl>
+    <h2 style="margin-top:16px">Scores</h2><table>${sc || "<tr><td class='mute'>Not scored.</td></tr>"}</table>
+    <h2 style="margin-top:16px">Evidence</h2><table>${o.evidence.map(e => `<tr><td>#${e.id}</td><td><span class="chip" title="${esc(o.grades[e.grade])}">${e.grade}</span></td><td>${e.stance < 0 ? "<b class='bad'>against</b> " : ""}${esc(e.summary)}<br><small class="mute">${esc(e.kind)} · ${esc(e.source_name)} ${e.source_url ? `· <a href="${esc(e.source_url)}" target="_blank" rel="noopener noreferrer">source</a>` : ""} · ${esc(e.collected_by)}</small></td></tr>`).join("")}</table>
+    <h2 style="margin-top:16px">Independent challenge</h2>${o.challenges.map(c => `<p><b>${esc(c.author)}: ${c.verdict}</b></p><ul>${c.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`).join("") || "<span class='mute'>None yet.</span>"}
+    <h2 style="margin-top:16px">Experiments</h2>${o.experiments.map(e => `<dl><dt>#${e.id} ${esc(e.title)}</dt><dd><span class="chip">${e.status}</span> ${e.mode} · budget ${eur(e.budget_eur)}</dd><dt>hypothesis</dt><dd>${esc(e.hypothesis)}</dd><dt>method</dt><dd>${esc(e.method)}</dd><dt>passes if</dt><dd>${esc(e.success)}</dd><dt>abandoned if</dt><dd>${esc(e.abandon)}</dd><dt>conclusion</dt><dd><b>${e.outcome}</b> ${esc(e.conclusion)}</dd></dl><hr style="border:0;border-top:1px solid var(--line)">`).join("") || "<span class='mute'>None yet.</span>"}
+    <h2 style="margin-top:16px">History</h2><ul>${o.transitions.map(t => `<li>${esc(t.ts)}: ${t.from_stage || "new"} → <b>${t.to_stage}</b> by ${esc(t.actor)} ${t.reason ? "(" + esc(t.reason) + ")" : ""}</li>`).join("")}</ul>`;
+  $("dlg").showModal();
+}
+$("stopbtn").onclick = () => { const r = prompt("Stop everything. Reason?"); if (r !== null) post("api/stop", {reason: r}); };
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>

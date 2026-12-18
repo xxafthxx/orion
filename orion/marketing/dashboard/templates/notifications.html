@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1>Alerts</h1>
+<ul class="alerts">
+  {% for n in items %}
+  <li class="{{ 'new' if not n.seen }}">
+    <span class="muted">{{ n.ts[:16].replace('T', ' ') }} UTC</span>
+    <b>{{ n.title }}</b> {{ n.message }}
+    {% if n.post_id %}<a href="{{ root }}/post/{{ n.post_id }}">open post</a>{% endif %}
+  </li>
+  {% else %}
+  <li class="empty">No alerts.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

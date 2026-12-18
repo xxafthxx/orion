@@ -1,0 +1,115 @@
+{# The audit report, printed to A4 PDF. Plain words for a business owner: what is wrong, why it costs customers. #}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Website review: {{ name }}</title>
+<style>
+@font-face{font-family:"Manrope";font-weight:400;src:url(redesign/assets/fonts/manrope-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:700;src:url(redesign/assets/fonts/manrope-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-weight:800;src:url(redesign/assets/fonts/manrope-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Playfair Display";font-weight:500;src:url(redesign/assets/fonts/playfair-display-latin-500-normal.woff2) format("woff2")}
+@page{size:A4}
+*{box-sizing:border-box}
+body{margin:0;font:400 10.5pt/1.55 "Manrope","Segoe UI",system-ui,sans-serif;color:#1b1d21;background:#fff}
+.fresh{break-before:page}
+.keep{break-inside:avoid}
+h1{font:500 30pt/1.08 "Playfair Display",Georgia,serif;margin:0 0 3mm;letter-spacing:-.01em}
+h2{font:800 9pt/1 "Manrope",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6a6f78;margin:9mm 0 4mm}
+h3{font:700 11.5pt/1.3 "Manrope",sans-serif;margin:0}
+p{margin:0}
+.meta{color:#6a6f78;font-size:9.5pt}
+.hero{display:grid;grid-template-columns:44mm 1fr;gap:10mm;align-items:center;margin-top:9mm;padding:8mm;background:#f5f3ee;border-radius:3mm}
+.dial{position:relative;width:44mm;height:44mm}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial b{position:absolute;inset:0;display:grid;place-items:center;font:800 26pt/1 "Manrope",sans-serif}
+.dial small{position:absolute;left:0;right:0;bottom:9mm;text-align:center;font-size:7.5pt;color:#6a6f78;letter-spacing:.1em;text-transform:uppercase}
+.bars{display:grid;gap:3.2mm}
+.bar{display:grid;grid-template-columns:62mm 1fr 10mm;gap:4mm;align-items:center;font-size:9.5pt}
+.track{height:2.6mm;border-radius:2mm;background:#e3e0d8;overflow:hidden}
+.track i{display:block;height:100%;border-radius:2mm}
+.bar b{text-align:right;font-weight:800}
+.good{background:#1f8a58}.mid{background:#d08a14}.bad{background:#c8402c}
+.tgood{color:#1f8a58}.tmid{color:#b3740b}.tbad{color:#c8402c}
+.top3{display:grid;gap:4mm}
+.top3 li{display:grid;grid-template-columns:9mm 1fr;gap:4mm;padding:4.5mm 5mm;border:.3mm solid #e3e0d8;border-radius:2.5mm;break-inside:avoid}
+.top3 .n{font:500 20pt/1 "Playfair Display",serif;color:#c8402c}
+ol,ul{margin:0;padding:0;list-style:none}
+.why{color:#474b53;margin-top:1mm}
+.fix{margin-top:1.5mm;font-size:9.5pt}.fix b{font-weight:700}
+.shots{display:grid;grid-template-columns:1fr 34mm;gap:6mm;align-items:start}
+.shots img{width:100%;display:block;border:.3mm solid #d9d6ce;border-radius:2mm;max-height:92mm;object-fit:cover;object-position:top}
+.cat{break-inside:avoid;margin-bottom:6mm}
+.cat-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.3mm solid #1b1d21;padding-bottom:1.5mm;margin-bottom:2.5mm}
+.cat-head b{font-weight:800}
+.item{padding:2.5mm 0;border-bottom:.2mm solid #e3e0d8;break-inside:avoid}
+.ok{color:#1f8a58;font-size:9.5pt;padding:2mm 0}
+.offer{margin-top:8mm;padding:8mm;background:#1b1d21;color:#fff;border-radius:3mm;break-inside:avoid}
+.offer h3{font:500 18pt/1.15 "Playfair Display",serif;margin-bottom:3mm}
+.offer p{color:#cfd2d8}.offer .who{margin-top:5mm;color:#fff;font-weight:700}
+.note{font-size:8.5pt;color:#6a6f78;margin-top:4mm}
+</style>
+</head>
+<body>
+{% macro tone(v) %}{{ 'good' if v >= 75 else 'mid' if v >= 45 else 'bad' }}{% endmacro %}
+<div>
+  <p class="meta">Website review · {{ date }}</p>
+  <h1>{{ name }}</h1>
+  <p class="meta">{{ url }}</p>
+  <div class="hero">
+    <div class="dial">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="none" stroke="#e3e0d8" stroke-width="8"/>
+        <circle cx="50" cy="50" r="43" fill="none" stroke-width="8" stroke-linecap="round" stroke="{{ '#1f8a58' if health >= 75 else '#d08a14' if health >= 45 else '#c8402c' }}" stroke-dasharray="{{ '%.1f' % (health * 2.702) }} 270.2"/></svg>
+      <b>{{ health }}</b><small>out of 100</small>
+    </div>
+    <div class="bars">
+      {% for c in cats %}
+      <div class="bar"><span>{{ c.name }}</span><div class="track"><i class="{{ tone(c.score) }}" style="width:{{ [c.score, 3] | max }}%"></i></div><b class="t{{ tone(c.score) }}">{{ c.score }}</b></div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="note">Measured on {{ date }} by loading the page in Chrome at desktop size and at phone size. Load time {{ measured.load }}{% if measured.weight %}, page weight {{ measured.weight }}{% endif %}, {{ measured.requests }} files requested. {{ count }} issue{{ '' if count == 1 else 's' }} found.</p>
+
+  {% if top %}
+  <h2>The {{ 'three ' if top | length == 3 else '' }}things to fix first</h2>
+  <ol class="top3">
+    {% for f in top %}
+    <li><span class="n">{{ loop.index }}</span><div><h3>{{ f.title }}</h3><p class="why">{{ f.why }}</p><p class="fix"><b>Fix:</b> {{ f.fix }}</p></div></li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+</div>
+
+<div class="fresh">
+  <div class="keep">
+  <h2 style="margin-top:0">Your website today</h2>
+  <div class="shots"><img src="before-desktop.jpg" alt="">{% if mobile %}<img src="before-mobile.jpg" alt="">{% endif %}</div>
+  </div>
+  <h2>Everything we checked</h2>
+  {% for c in cats %}
+  <div class="cat">
+    <div class="cat-head"><b>{{ c.name }}</b><b class="t{{ tone(c.score) }}">{{ c.score }} / 100</b></div>
+    {% for f in c.findings %}
+    <div class="item"><h3>{{ f.title }}</h3><p class="why">{{ f.why }}</p><p class="fix"><b>Fix:</b> {{ f.fix }}</p></div>
+    {% else %}
+    <p class="ok">No problems found here.</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if redesign %}
+<div class="fresh">
+  <h2 style="margin-top:0">What your website could look like</h2>
+  <p style="max-width:150mm">A design concept for your website, built from your own text and photos. It fits phones, loads quickly and puts the way to contact you at the top of every screen.</p>
+  <div class="shots" style="margin-top:6mm"><img src="after-desktop.jpg" alt=""><img src="after-mobile.jpg" alt=""></div>
+  <div class="offer">
+    <h3>{{ me.offer_title or 'Would you like the full preview?' }}</h3>
+    <p>{{ me.offer_text or 'I can send you a link to the working page so you can try it on your own phone. If you like it, I can build the whole site: your content moved across, set up on your domain, and looked after.' }}</p>
+    <p class="who">{{ me.name }}{% if me.email %} · {{ me.email }}{% endif %}{% if me.phone %} · {{ me.phone }}{% endif %}{% if me.website %} · {{ me.website }}{% endif %}</p>
+  </div>
+</div>
+{% endif %}
+</body>
+</html>

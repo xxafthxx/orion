@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ORION</title><meta name="theme-color" content="#07151e"><link rel="manifest" href="/mobile.webmanifest">
+<link rel="stylesheet" href="/css/mobile.css"><script type="module" src="/js/mobile.js"></script></head>
+<body><header><div class="orb" aria-hidden="true"></div><div><h1>ORION</h1><p>ONE ASSISTANT · EVERYWHERE</p></div><span id="link">Connecting…</span></header>
+<main><section id="pair" hidden><h2>Connect your phone</h2><p>On your PC, open Mobile from ORION’s authenticated dashboard and generate a five-minute code. Enter it here.</p>
+<form id="pair-form"><label for="code">Pairing code</label><input id="code" autocomplete="off" maxlength="10" required><button>Pair phone</button></form></section>
+<section id="desktop" hidden><h2>Phone pairing</h2><p>Use your private Tailscale HTTPS address on your phone. Codes work once and expire in five minutes.</p><button id="new-code">Generate pairing code</button><output id="pair-code"></output></section>
+<p id="notice" role="status" aria-live="polite"></p>
+<section><h2>Mission control</h2><div id="tasks"><p>No active tasks.</p></div><button id="stop" class="danger" disabled>Stop current work</button></section>
+<section><h2>Conversation</h2><div id="chat" role="log" aria-label="Conversation"></div></section>
+<section><h2>Live activity</h2><div id="feed" role="log" aria-label="Activity"></div></section>
+<p class="note">Keep your PC awake and ORION running. Reopen this page after a phone sleep to reconnect. Add to your home screen from your browser menu.</p></main>
+<footer><form id="command"><label class="sr-only" for="text">Message ORION</label><textarea id="text" rows="2" maxlength="16000" placeholder="Ask ORION…" disabled></textarea><button id="send" disabled>Send</button></form><button id="mic" disabled>Tap to speak</button><span id="mic-state">Voice stays on your PC</span></footer>
+<dialog id="confirm"><h2>Approve remote instruction</h2><p>This can act on your PC. Review the instruction before continuing.</p><pre id="confirm-text"></pre><button id="approve">Approve once</button><button id="decline">Cancel</button></dialog>
+</body></html>

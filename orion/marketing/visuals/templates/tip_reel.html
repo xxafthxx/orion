@@ -1,0 +1,40 @@
+{% extends "_base.html" %}
+{% block duration %}{{ end_at + 3.0 }}{% endblock %}
+{% block style %}
+.mid{margin:auto 0;padding:20px 0}
+.h{font-size:100px;margin:0;max-height:560px}
+.points{margin-top:60px;display:flex;flex-direction:column;gap:22px}
+.pt{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px 32px;display:flex;gap:26px;align-items:center;font-size:38px;font-weight:600;line-height:1.25;color:var(--ink2)}
+.pt b{flex:none;width:62px;height:62px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:32px;display:flex;align-items:center;justify-content:center}
+.in{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.fade{animation:fade .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{position:absolute;left:0;bottom:0;height:10px;background:var(--accent);animation:grow {{ end_at }}s linear both}
+@keyframes grow{from{width:0}to{width:100%}}
+.deco{position:absolute;right:-160px;top:-160px;width:500px;height:500px;border-radius:50%;border:60px solid rgba(255,90,31,.08);animation:spin {{ end_at }}s linear both}
+@keyframes spin{from{transform:scale(.8)}to{transform:scale(1.1)}}
+{% if reel %}
+.h{font-size:116px;max-height:660px}
+.points{margin-top:80px;gap:26px}
+.pt{font-size:44px;padding:34px 36px}
+.pt b{width:72px;height:72px;font-size:36px}
+.deco{top:40px}
+{% endif %}
+/* first frame doubles as the reel cover: hook already visible */
+.top.fade,.h.in{animation-delay:-2s !important}
+{% endblock %}
+{% block body %}
+<div class="deco"></div>
+<div class="frame">
+  <div class="top fade">{% include "_brand.html" %}<span class="eyebrow">{{ spec.label or 'Website tip' }}</span></div>
+  <div class="mid">
+  <h1 class="h in" style="animation-delay:.3s" data-maxh="560" data-min="56">{{ spec.headline | hl }}</h1>
+  <div class="points">
+    {% for p in (spec.points or [])[:3] %}<div class="pt in" style="animation-delay:{{ 1.6 + 1.5 * loop.index0 }}s"><b>{{ loop.index }}</b><span>{{ p }}</span></div>{% endfor %}
+  </div>
+  </div>
+</div>
+<div class="bar"></div>
+{% include "_endcard.html" %}
+{% endblock %}
