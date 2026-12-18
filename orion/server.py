@@ -96,6 +96,8 @@ async def secure_http(request: Request, call_next):
         cookie = request.cookies.get(security.COOKIE_NAME) or ""
         if not secrets.compare_digest(cookie, security.session_value()) or security.remote_request(host, request.headers.get("origin")):
             return JSONResponse({"error": "Open these pages from ORION on this PC."}, status_code=401)
+        if request.url.path == "/enterprise" or request.url.path.startswith("/enterprise/"):
+            request.scope["orion.desktop_session"] = True   # tells the mounted Enterprise app this gate has passed
     resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"

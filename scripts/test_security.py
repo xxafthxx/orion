@@ -143,6 +143,18 @@ class SecurityTests(unittest.TestCase):
         self.assertEqual(self.client.get("/data/leads/client.jpg").status_code, 401)
         self.assertEqual(self.client.post("/api/stt", headers={"Origin": self.origin}).status_code, 401)
 
+    def test_enterprise_pages_need_the_desktop_session(self):
+        import os
+        os.environ["ENTERPRISE_DATA"] = str(Path(self.tmp.name) / "enterprise")
+        try:
+            self.assertEqual(self.client.get("/enterprise/api/state").status_code, 401)
+            forged = {"Origin": self.origin, "X-Enterprise": "owner"}
+            self.assertEqual(self.client.post("/enterprise/api/stop", json={"reason": "x"}, headers=forged).status_code, 401)
+            self.login()
+            self.assertEqual(self.client.get("/enterprise/api/state").status_code, 200)
+        finally:
+            os.environ.pop("ENTERPRISE_DATA", None)
+
     def test_bad_origin_missing_origin_and_bad_key(self):
         key = security.access_key()
         self.assertEqual(self.client.post("/api/session", headers={"X-ORION-Setup": key}).status_code, 403)

@@ -127,6 +127,13 @@ ORION can control the PC it runs on, so its service is deliberately local-only:
   passes it to the HUD in a URL fragment (never sent over HTTP); the server exchanges it for an HttpOnly,
   SameSite=Strict session cookie that dies with the process. A browser tab opened directly at the URL stays
   locked, as in the screenshot above. `scripts/ask.py` authenticates the same way.
+- **Enterprise dashboard authentication.** Inside ORION, `/enterprise` sits behind the desktop session above.
+  Run on its own (`python -m enterprise dashboard`), it makes a fresh random access key at every start, saves it
+  to `data/enterprise/dashboard.key` (DPAPI-encrypted, 0600 elsewhere), refuses to bind outside loopback, and
+  prints and opens `http://127.0.0.1:8795/#key=...`. The page swaps the key (sent in a header, never in a URL)
+  for an HttpOnly, SameSite=Strict session cookie; scripts can send `Authorization: Bearer <key>` instead.
+  Every request needs that cookie or key (constant-time compared); Host must be the bound loopback address;
+  state-changing requests also need the dashboard's `Origin` and its own header. Headers alone grant nothing.
 - **No default credentials, no bypass.** There are no built-in passwords, tokens or allow-listed users/devices.
   Secrets live only in `.env` (git-ignored); the Settings panel can set or clear them but only ever reports
   "set / not set". Strict CSP, `nosniff`, no-referrer and no-framing headers on every response; uploads are
@@ -143,9 +150,7 @@ ORION can control the PC it runs on, so its service is deliberately local-only:
 
 Limits, stated plainly: any program running as the same Windows user is inside this trust boundary (it can read
 DPAPI-protected data as you); the coding engineers and desktop tools are not OS-sandboxed, and text on web pages or
-in images is treated as untrusted data but prompt injection is not impossible. The ORION Enterprise dashboard on its
-own port relies on loopback binding, an Origin check and a custom header, so it too trusts local processes. Do not
-port-forward ORION or expose it through a reverse proxy. Details: [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
+in images is treated as untrusted data but prompt injection is not impossible. Do not port-forward ORION or expose it through a reverse proxy. Details: [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md).
 
 ## More documentation
 

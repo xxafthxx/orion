@@ -81,6 +81,14 @@ const eur = n => (n ?? 0).toLocaleString("en-GB", {style:"currency", currency:"E
 let S = null;
 // Served at "/" by its own server and at "/enterprise/" by ORION: requests are made relative to wherever it is.
 const B = location.pathname.endsWith("/") ? "" : location.pathname.split("/").pop() + "/";
+// Standalone server: the launcher opens /#key=..., the key goes once in a header and becomes an HttpOnly cookie.
+async function signIn() {
+  const m = location.hash.match(/key=([A-Za-z0-9_-]+)/);
+  if (!m) return;
+  history.replaceState(null, "", location.pathname + location.search);   // drop the key from the address bar
+  const r = await fetch(B + "auth/session", {method:"POST", headers:{"X-Enterprise-Key": m[1]}});
+  if (!r.ok) alert("Sign-in failed: open the address that `python -m enterprise dashboard` printed.");
+}
 async function post(url, body) {
   const r = await fetch(B + url, {method:"POST", headers:{"Content-Type":"application/json", "X-Enterprise":"owner"}, body:JSON.stringify(body)});
   if (!r.ok) alert((await r.json()).detail || "Refused");
@@ -88,7 +96,9 @@ async function post(url, body) {
 }
 function pass() { return S.passphrase ? (prompt("Owner passphrase") ?? "") : ""; }
 async function load() {
-  S = await (await fetch(B + "api/state")).json();
+  const res = await fetch(B + "api/state");
+  if (res.status === 401) { $("banner").innerHTML = '<div class="banner">Signed out: open the address that <code>python -m enterprise dashboard</code> printed.</div>'; return; }
+  S = await res.json();
   $("now").textContent = "as of " + S.now.replace("T", " ").replace("Z", " UTC");
   $("banner").innerHTML = S.stopped ? '<div class="banner">STOPPED: nothing fetches, advances or records. <button id="resume">Resume</button></div>' : "";
   if (S.stopped) $("resume").onclick = () => post("api/resume", {passphrase: pass()});
@@ -159,7 +169,7 @@ async function show(id) {
   $("dlg").showModal();
 }
 $("stopbtn").onclick = () => { const r = prompt("Stop everything. Reason?"); if (r !== null) post("api/stop", {reason: r}); };
-load(); setInterval(load, 30000);
+signIn().then(() => { load(); setInterval(load, 30000); });
 </script>
 </body>
 </html>

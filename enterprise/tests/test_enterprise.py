@@ -429,13 +429,17 @@ class Boundaries(unittest.TestCase):
 
     def test_the_dashboard_refuses_a_decision_that_does_not_come_from_its_own_page(self):
         from fastapi.testclient import TestClient
+        from enterprise import auth
         from enterprise.dashboard import app
-        c = TestClient(app)
+        base = f"http://127.0.0.1:{auth.port()}"
+        c = TestClient(app, base_url=base, client=("127.0.0.1", 50123),
+                       headers={"Authorization": f"Bearer {auth.rotate_key()}"})
         self.assertEqual(c.get("/api/state").status_code, 200)
-        self.assertEqual(c.post("/api/approvals/1", json={"grant": True}).status_code, 403)
+        self.assertEqual(c.post("/api/approvals/1", json={"grant": True}).status_code, 403)       # no Origin
+        self.assertEqual(c.post("/api/approvals/1", json={"grant": True}, headers={"Origin": base}).status_code, 403)
         self.assertEqual(c.post("/api/resume", json={}, headers={"X-Enterprise": "owner",
                                                                  "Origin": "https://elsewhere.example"}).status_code, 403)
-        self.assertTrue(db.one("SELECT id FROM audit WHERE action='refused_post'"))
+        self.assertTrue(db.one("SELECT id FROM audit WHERE action IN ('refused', 'refused_post')"))
 
     def test_the_audit_chain_notices_an_altered_entry(self):
         audit.log("test", "marker", "chain")

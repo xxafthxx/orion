@@ -46,3 +46,13 @@ regression tests in `scripts/test_security.py`).
 Stop ORION, delete `data/.orion-access-key`, and start it again using `start_orion_debug.bat`. A fresh protected
 installation key is generated; old authenticated sessions also become invalid. Do **not** delete `data/orion.db`
 or the Chrome profile for this operation.
+
+## Enterprise dashboard
+
+- Standalone (`python -m enterprise dashboard`): a fresh random access key per run, stored DPAPI-protected in
+  `data/enterprise/dashboard.key`, delivered in the URL fragment and exchanged for an HttpOnly, SameSite=Strict
+  session cookie (or sent as `Authorization: Bearer`). Every request is authenticated with a constant-time compare;
+  loopback-only binding, loopback peers and the exact Host are enforced; state-changing requests also need the
+  dashboard Origin and its custom header. Tests: `enterprise/tests/test_dashboard_auth.py`.
+- Inside ORION (`/enterprise`): ORION's desktop-session gate runs first and marks the request scope; the mounted
+  app trusts only that server-side flag, never a header.

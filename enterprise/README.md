@@ -9,7 +9,7 @@ pay, trade, post or send.
 ## Use
 
 ```
-.venv\Scripts\python.exe -m enterprise dashboard          # http://127.0.0.1:8795 : the only place to approve
+.venv\Scripts\python.exe -m enterprise dashboard          # prints and opens http://127.0.0.1:8795/#key=... (new key per run)
 .venv\Scripts\python.exe -m enterprise status             # stages, money, approvals waiting, next actions
 .venv\Scripts\python.exe -m enterprise rank               # opportunities by ranked score
 .venv\Scripts\python.exe -m enterprise show <slug>        # one opportunity with evidence and experiments

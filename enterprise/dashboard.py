@@ -1,17 +1,59 @@
 """The executive dashboard: one page on localhost, fed by one JSON document built from the registry.
 
-It is also the only place a grant, a denial or a resume can be given. POSTs are accepted from this page only
-(same-origin check plus a custom header), and ask for the owner's passphrase once one is set.
+It is also the only place a grant, a denial or a resume can be given. Every request is authenticated (see auth.py):
+an access key or session cookie on its own server, ORION's desktop session at /enterprise. State-changing requests
+must also be same-origin, and grants and resumes ask for the owner's passphrase once one is set.
 """
 from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
-from . import abilities, approvals, audit, db, guard, ledger, pursuit, registry
+from . import abilities, approvals, audit, auth, db, guard, ledger, pursuit, registry
 from .settings import ROOT, cfg, secret
 
 app = FastAPI(title="ORION Enterprise", docs_url=None, redoc_url=None, openapi_url=None)
+
+PUBLIC = {("GET", "/"), ("HEAD", "/"), ("POST", "/auth/session")}   # the bare page (no data) and the key exchange
+
+
+def _refuse(request: Request, status: int, reason: str) -> JSONResponse:
+    audit.log("dashboard", "refused", f"{request.method} {request.url.path}", reason=reason)
+    return JSONResponse({"detail": reason}, status_code=status)
+
+
+@app.middleware("http")
+async def authenticate(request: Request, call_next):
+    """No request is trusted for what its own headers claim: each one proves it holds the key or a session."""
+    if request.scope.get(auth.ORION_SCOPE_FLAG) is True:       # set by ORION's server after its own desktop gate
+        return await call_next(request)
+    if not auth.host_ok(request.headers.get("host")) or not auth.loopback(request.client.host if request.client else None):
+        return _refuse(request, 403, "Forbidden host.")
+    if request.method not in auth.SAFE_METHODS and not auth.origin_ok(request.headers.get("origin")):
+        return _refuse(request, 403, "Not from the dashboard.")
+    if (request.method, request.url.path) not in PUBLIC:
+        if not (auth.session_ok(request.cookies.get(auth.COOKIE)) or auth.key_ok(auth.bearer(request.headers.get("authorization")))):
+            return _refuse(request, 401, "Authentication required: open the dashboard from `python -m enterprise dashboard`.")
+    resp = await call_next(request)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "SAMEORIGIN"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "connect-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'; object-src 'none'")
+    return resp
+
+
+@app.post("/auth/session")
+def auth_session(request: Request):
+    """Swap the launcher's access key (sent in a header, never in a URL) for an HttpOnly session cookie."""
+    if not auth.key_ok(request.headers.get("x-enterprise-key", "")[:200]):
+        audit.log("dashboard", "refused", "POST /auth/session", reason="wrong key")
+        raise HTTPException(401, "Wrong or expired access key: open the address the launcher printed.")
+    resp = Response(status_code=204)
+    resp.set_cookie(auth.COOKIE, auth.session_value(), httponly=True, samesite="strict", path="/")
+    return resp
 
 
 def next_actions() -> list[dict]:
@@ -122,12 +164,10 @@ def api_opportunity(oid: int):
 
 
 def _owner(request: Request) -> None:
-    """Only this page may post: a foreign site cannot set the header or match the origin."""
-    origin = request.headers.get("origin", "")
-    ports = [cfg("server.port", 8795), *(cfg("server.also_served_on", []) or [])]
-    allowed = {f"http://{h}:{p}" for p in ports for h in ("127.0.0.1", "localhost")}
-    if request.headers.get("x-enterprise") != "owner" or origin not in allowed:
-        audit.log("dashboard", "refused_post", str(request.url.path), origin=origin)
+    """Authentication and the same-origin check are done by the middleware; the page's own header is kept as a
+    second CSRF guard (a form on another site cannot set it)."""
+    if request.headers.get("x-enterprise") != "owner":
+        audit.log("dashboard", "refused_post", str(request.url.path))
         raise HTTPException(403, "Not from the dashboard.")
 
 

@@ -74,7 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("work", help="the night shift: keep measuring until stopped")
     s.add_argument("--parent", type=int, default=0, help="exit when this process id is gone")
     s.add_argument("--once", action="store_true", help="run whatever is due, then exit")
-    sub.add_parser("dashboard", help=f"serve the dashboard on localhost:{cfg('server.port')}")
+    s = sub.add_parser("dashboard", help=f"serve the dashboard on 127.0.0.1:{cfg('server.port')} (prints its sign-in address)")
+    s.add_argument("--no-browser", action="store_true", help="print the sign-in address but do not open a browser")
     a = p.parse_args(argv)
 
     try:
@@ -133,8 +134,16 @@ def main(argv: list[str] | None = None) -> int:
             return worker.main(a.parent, a.once)
         elif a.cmd == "dashboard":
             import uvicorn
-            uvicorn.run("enterprise.dashboard:app", host=cfg("server.host", "127.0.0.1"), port=cfg("server.port", 8795),
-                        log_level="warning")
+            from . import auth
+            host = auth.bind_host()                       # refuses anything but a loopback address
+            url = auth.dashboard_url(auth.rotate_key())   # a fresh key for every run of the server
+            out(f"Enterprise dashboard: {url}")
+            out("Anyone with this address can use the dashboard until the server stops: do not share it.")
+            if not a.no_browser:
+                import threading
+                import webbrowser
+                threading.Timer(1.0, webbrowser.open, (url,)).start()
+            uvicorn.run("enterprise.dashboard:app", host=host, port=auth.port(), log_level="warning")
     except (guard.Refused, guard.Stopped, LookupError, ValueError) as e:
         out(f"REFUSED: {e}")
         return 2
